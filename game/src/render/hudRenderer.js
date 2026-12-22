@@ -102,8 +102,9 @@ export function drawHud(ctx, race, view, ui) {
   ctx.fillStyle = '#d7defa';
   ctx.font = `700 24px ${FONT}`;
   ctx.fillText(`/ ${race.karts.length}`, 36 + pw, 102);
-  const ranked = [...race.karts].sort((a, b) => a.place - b.place);
-  panel(ctx, 16, 144, 184, 26 * ranked.length + 10, 0.62);
+  const resultsUp = !!(ui && ui.results);
+  const ranked = resultsUp ? [] : [...race.karts].sort((a, b) => a.place - b.place);
+  if (!resultsUp) panel(ctx, 16, 144, 184, 26 * ranked.length + 10, 0.62);
   ranked.forEach((k, i) => {
     const y = 162 + i * 26;
     ctx.fillStyle = k.color;
@@ -127,6 +128,8 @@ export function drawHud(ctx, race, view, ui) {
   ctx.fillStyle = '#c9d2f2';
   ctx.font = `600 18px ${FONT}`;
   ctx.fillText(formatTime(race.t), W - 30, 118);
+
+  if (resultsUp) return;
 
   // Held item.
   panel(ctx, 16, H - 112, 96, 96);

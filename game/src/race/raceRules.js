@@ -136,7 +136,8 @@ export function stepRace(race, playerInput = IDLE) {
   if (race.frame % 15 === 0) race.history.push({ t: race.t, places: race.karts.map((k) => k.place), laps: race.trackers.map((tr) => tr.laps) });
 
   const player = race.karts[0];
-  if (player.finished && race.resultsAt === null && !race.untilAllFinish) race.resultsAt = race.t + 6;
+  // After the player's finish the field races on to the line; stragglers get a projected time.
+  if (player.finished && race.resultsAt === null && !race.untilAllFinish) race.resultsAt = race.t + 20;
   const allDone = race.karts.every((k) => k.finished);
   if ((race.resultsAt !== null && race.t >= race.resultsAt) || allDone || race.t > 60 * 8) finishRace(race);
 }

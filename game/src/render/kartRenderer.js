@@ -21,6 +21,8 @@ export function drawKart(ctx, kart, time) {
   const hop = kart.hopT > 0 ? Math.sin((kart.hopT / 0.16) * Math.PI) * 4 : 0;
   ctx.save();
   ctx.translate(kart.x, kart.y);
+  // Drawn a size up from the collision body, so colours read at a glance.
+  ctx.scale(1.22, 1.22);
   // Shadow, thrown away from the sun.
   ctx.save();
   ctx.translate(5 + hop, 6 + hop);

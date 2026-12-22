@@ -19,6 +19,18 @@ export function followKart(camera, kart, view, dt, snap = false) {
   if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 2.5);
 }
 
+/** The finish camera: hold on the start gate, set high in the frame above the results. */
+export function parkAtFinish(camera, scenery, view, snap = false) {
+  const g = scenery.gate;
+  const zoom = Math.min(view.w / 1180, view.h / 700) * 1.25;
+  const tx = g.x + g.tx * 40;
+  const ty = g.y + g.ty * 40 + (view.h * 0.2) / zoom;
+  const k = snap ? 1 : 0.06;
+  camera.x += (tx - camera.x) * k;
+  camera.y += (ty - camera.y) * k;
+  camera.zoom += (zoom - camera.zoom) * k;
+}
+
 export function applyCamera(ctx, camera, view) {
   const jx = camera.shake > 0 ? Math.sin(camera.shake * 91) * camera.shake * 7 : 0;
   const jy = camera.shake > 0 ? Math.cos(camera.shake * 77) * camera.shake * 7 : 0;

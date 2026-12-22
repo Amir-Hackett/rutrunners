@@ -22,22 +22,32 @@ const SCORERS = {
     for (const pk of race.pucks) if (Math.hypot(pk.x - p.x, pk.y - p.y) < 330) puck = 1;
     let crate = 0;
     for (const c of race.caches) if (c.cooldown === 0 && Math.hypot(c.x - p.x, c.y - p.y) < 300) crate = 1;
-    const corner = p.drift.active ? 1 : 0;
+    const corner = p.drift.active && p.drift.tier >= 1 ? 1 : 0;
     const placed = p.place >= 2 && p.place <= 4 ? 1 : 0;
-    return near * 2 + ahead + puck * 4 + crate * 1.5 + corner * 2 + placed * 2 + (p.trail === 'rut' ? 1 : 0);
+    const onRoad = p.trail === 'rut' || p.trail === 'road' || p.trail === 'breaking' ? 1 : -3;
+    return Math.min(near, 4) * 2 + ahead + puck * 4 + crate * 1.5 + corner * 3 + placed * 2 + onRoad * 2;
   },
   payoff: (race) => {
     if (race.phase !== 'racing' || race.t < 6) return 0;
     const p = race.karts[0];
     const tr = race.trackers[0];
     let score = 0;
-    if (p.ploughT > 0 && tr.onCut >= 0) score += 8;
+    // The idea paying off: the player ploughing a shortcut open, rivals queueing in the new lane.
+    if (p.ploughT > 0 && tr.onCut >= 0) score += 10 + (p.ploughT < 2.4 ? 3 : 0);
     if (p.boostT > 0 && p.lastDriftTier >= 2) score += 4;
     if (tr.onCut >= 0) score += 3;
     for (const k of race.karts) if (k !== p && Math.hypot(k.x - p.x, k.y - p.y) < 260) score += 1;
     return score;
   },
-  finish: (race) => (race.phase === 'results' ? 1 : 0),
+  // Just after the player wins: still at the gate, the next kart about to cross behind.
+  finish: (race) => {
+    const p = race.karts[0];
+    if (!p.finished || p.place !== 1) return 0;
+    const since = race.t - p.finishTime;
+    if (since < 0.6 || since > 2.5) return 0;
+    const next = race.karts.find((k) => k.place === 2);
+    return 10 - Math.abs(since - 1.1) + (next && !next.finished ? 3 : 0);
+  },
 };
 
 /** Run the race once and find the frame where the scorer peaks. */
@@ -72,6 +82,17 @@ export function stageShot(track, kind, seed) {
       if (m.winner === 0) {
         useSeed = s;
         break;
+      }
+    }
+  }
+  if (kind === 'cover' || kind === 'payoff') {
+    // The strongest moment across a handful of seeded runs.
+    let best = -1;
+    for (let s = seed; s < seed + 6; s += 1) {
+      const m = findMoment(track, s, scorer, limit);
+      if (m.score > best) {
+        best = m.score;
+        useSeed = s;
       }
     }
   }

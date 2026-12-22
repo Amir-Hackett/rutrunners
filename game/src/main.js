@@ -10,7 +10,7 @@ import { tellRaceStory } from './race/raceStory.js';
 import { attachControls, clearItemQueue, readDriving, takePresses } from './input/controls.js';
 import { sfx, startAudio, toggleMute, updateKartSound } from './audio/synthSound.js';
 import { stageShot } from './shots/shotDirector.js';
-import { createCamera, followKart } from './render/camera.js';
+import { createCamera, followKart, parkAtFinish } from './render/camera.js';
 import { createSnowPainter } from './render/snowRenderer.js';
 import { buildScenery } from './render/sceneryRenderer.js';
 import { createEffects, emitFromRace, updateEffects } from './render/effectsRenderer.js';
@@ -155,8 +155,7 @@ function step() {
   if (game.screen === 'race' && !game.paused) {
     stepRace(race, readDriving());
     react(race);
-    if (race.phase === 'results' && !game.story) {
-      game.story = tellRaceStory(race);
+    if (race.karts[0].finished) {
       game.screen = 'results';
       status.textContent = `Finished ${race.karts[0].place} of ${race.karts.length}`;
     }
@@ -166,10 +165,13 @@ function step() {
   } else if (game.screen === 'results') {
     stepRace(race);
   }
+  // The results table fills in as the rest of the field crosses the line.
+  if (game.screen === 'results' && (!game.story || race.frame % 30 === 0)) game.story = tellRaceStory(race);
   if (!game.paused) {
     emitFromRace(game.fx, race, STEP);
     updateEffects(game.fx, STEP);
-    followKart(game.camera, race.karts[0], view, STEP);
+    if (game.screen === 'results') parkAtFinish(game.camera, game.scenery, view);
+    else followKart(game.camera, race.karts[0], view, STEP);
   }
   if (game.ui.flash) game.ui.flash.t -= STEP;
 }
@@ -181,6 +183,7 @@ function draw() {
     drawTitle(ctx, view, { time: game.time, trackName: game.track.name, laps: race.laps, trackCount: TRACKS.length });
     return;
   }
+  game.ui.results = game.screen === 'results';
   drawHud(ctx, race, view, game.ui);
   if (race.phase === 'countdown') drawCountdown(ctx, race, view);
   if (game.screen === 'results' && game.story) drawResults(ctx, race, game.story, view, game.time);
@@ -227,7 +230,10 @@ if (shot) {
   }
   game.time = staged.targetFrame * STEP;
   game.screen = shot === 'finish' ? 'results' : 'race';
-  if (game.screen === 'results') game.story = tellRaceStory(game.race);
+  if (game.screen === 'results') {
+    game.story = tellRaceStory(game.race);
+    parkAtFinish(game.camera, game.scenery, view, true);
+  }
   game.frozen = true;
   window.__shot = { kind: shot, seed: staged.seed, frame: staged.targetFrame, t: game.race.t, place: game.race.karts[0].place };
 } else {

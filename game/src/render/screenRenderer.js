@@ -118,73 +118,80 @@ export function drawResults(ctx, race, story, view, time) {
   const W = view.w;
   const H = view.h;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = 'rgba(16, 25, 58, 0.3)';
-  ctx.fillRect(0, 0, W, H);
   const player = race.karts[0];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `900 54px ${FONT}`;
+  ctx.font = `900 50px ${FONT}`;
   ctx.lineWidth = 10;
   ctx.strokeStyle = PALETTE.ink;
-  const head = player.place === 1 ? 'YOU WIN!' : `YOU FINISH ${ordinal(player.place).toUpperCase()}`;
-  ctx.strokeText(head, W / 2, 84);
+  const head = player.place === 1 ? 'FIRST ACROSS THE LINE!' : `YOU FINISH ${ordinal(player.place).toUpperCase()}`;
+  ctx.strokeText(head, W / 2, 76);
   ctx.fillStyle = player.place === 1 ? PALETTE.amber : '#ffffff';
-  ctx.fillText(head, W / 2, 84);
+  ctx.fillText(head, W / 2, 76);
 
-  const tw = Math.min(560, W * 0.46);
-  const tx = W / 2 - tw - 10;
-  const ty = 128;
-  card(ctx, tx, ty, tw, 64 + race.karts.length * 44);
+  // The table and the story sit in the lower half; the finish gate stays in view above them.
+  const rowH = 38;
+  const panelH = 44 + race.karts.length * rowH;
+  const ty = H - panelH - 52;
+  const tw = Math.min(600, W / 2 - 24);
+  const tx = W / 2 - tw - 8;
+  card(ctx, tx, ty, tw, panelH);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#c9d2f2';
   ctx.font = `800 15px ${FONT}`;
-  ctx.fillText('FINISH', tx + 20, ty + 26);
-  ctx.fillText(race.track.name.toUpperCase(), tx + 110, ty + 26);
-  const order = race.finishOrder.map((id) => race.karts[id]);
-  const winTime = order[0].finishTime;
-  order.forEach((k, i) => {
-    const y = ty + 62 + i * 44;
+  ctx.fillText(`FINISH · ${race.track.name.toUpperCase()}`, tx + 20, ty + 22);
+  const crossed = race.finishOrder.map((id) => race.karts[id]);
+  const still = race.karts.filter((k) => !k.finished).sort((a, b) => a.place - b.place);
+  const winTime = crossed[0].finishTime;
+  [...crossed, ...still].forEach((k, i) => {
+    const y = ty + 54 + i * rowH;
     if (k.isPlayer) {
-      ctx.fillStyle = 'rgba(255, 178, 30, 0.18)';
-      ctx.fillRect(tx + 8, y - 20, tw - 16, 40);
+      ctx.fillStyle = 'rgba(255, 178, 30, 0.2)';
+      ctx.fillRect(tx + 8, y - 18, tw - 16, 36);
     }
     ctx.fillStyle = i === 0 ? PALETTE.amber : '#ffffff';
-    ctx.font = `900 24px ${FONT}`;
-    ctx.fillText(String(i + 1), tx + 22, y);
+    ctx.font = `900 22px ${FONT}`;
+    ctx.fillText(String(i + 1), tx + 20, y);
     ctx.fillStyle = k.color;
-    ctx.fillRect(tx + 52, y - 11, 22, 22);
+    ctx.fillRect(tx + 46, y - 10, 20, 20);
     ctx.fillStyle = '#ffffff';
-    ctx.font = `${k.isPlayer ? 900 : 700} 20px ${FONT}`;
-    ctx.fillText(k.isPlayer ? 'YOU' : k.name, tx + 86, y - 7);
+    ctx.font = `${k.isPlayer ? 900 : 700} 19px ${FONT}`;
+    ctx.fillText(k.isPlayer ? 'YOU' : k.name, tx + 76, y - 7);
     ctx.fillStyle = '#aab6e4';
     ctx.font = `600 13px ${FONT}`;
-    ctx.fillText(story.notes[k.id], tx + 86, y + 12);
+    ctx.fillText(story.notes[k.id], tx + 76, y + 11);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `700 19px ${FONT}`;
-    ctx.fillText(i === 0 ? formatTime(k.finishTime) : `+${(k.finishTime - winTime).toFixed(2)}${k.projected ? '*' : ''}`, tx + tw - 20, y);
+    ctx.font = `700 18px ${FONT}`;
+    if (!k.finished) {
+      ctx.fillStyle = '#8ea0d8';
+      ctx.fillText(`lap ${Math.min(race.laps, race.trackers[k.id].laps + 1)} · racing`, tx + tw - 18, y);
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(i === 0 ? formatTime(k.finishTime) : `+${(k.finishTime - winTime).toFixed(2)}${k.projected ? '*' : ''}`, tx + tw - 18, y);
+    }
     ctx.textAlign = 'left';
   });
 
-  const sx = W / 2 + 10;
-  const sw = Math.min(560, W * 0.46);
-  card(ctx, sx, ty, sw, 64 + race.karts.length * 44);
+  const sx = W / 2 + 8;
+  const sw = tw;
+  card(ctx, sx, ty, sw, panelH);
   ctx.fillStyle = '#c9d2f2';
   ctx.font = `800 15px ${FONT}`;
-  ctx.fillText('HOW THIS RACE WENT', sx + 20, ty + 26);
-  drawPlaceChart(ctx, race, sx + 20, ty + 46, sw - 40, 120);
-  ctx.font = `600 16px ${FONT}`;
-  let y = ty + 190;
+  ctx.fillText('HOW THIS RACE WENT', sx + 20, ty + 22);
+  drawPlaceChart(ctx, race, sx + 20, ty + 44, sw - 40, 78);
+  ctx.font = `600 15px ${FONT}`;
+  let y = ty + 146;
   for (const line of story.lines) {
     ctx.fillStyle = '#ffffff';
-    y = wrapLines(ctx, line, sx + 20, y, sw - 40, 21) + 8;
+    y = wrapLines(ctx, line, sx + 20, y, sw - 40, 19) + 5;
   }
   ctx.textAlign = 'center';
   ctx.font = `800 20px ${FONT}`;
   ctx.fillStyle = `rgba(255,255,255,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.lineWidth = 5;
-  ctx.strokeText('ENTER: race again  ·  T: next track  ·  Q: title', W / 2, H - 34);
-  ctx.fillText('ENTER: race again  ·  T: next track  ·  Q: title', W / 2, H - 34);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.strokeText('ENTER: race again  ·  T: next track  ·  Q: title', W / 2, H - 26);
+  ctx.fillText('ENTER: race again  ·  T: next track  ·  Q: title', W / 2, H - 26);
 }
 
 function wrapLines(ctx, text, x, y, maxW, lineH) {

@@ -29,7 +29,7 @@ export function createSnowField(track) {
       const road = roadEdge[k];
       const cut = cutEdge[k];
       // Groomed corduroy: fine ridges running along the road, which the tyres flatten into ruts.
-      const cord = road < 0 ? 0.035 * Math.sin(road * 1.1) : 0;
+      const cord = road < -3 ? 0.03 * Math.sin(road * 0.62) : 0;
       let depth = SNOW.groomed + cord + (SNOW.bank - SNOW.groomed) * smooth(road / 12);
       if (road > 70) depth = SNOW.bank + (SNOW.deepBank - SNOW.bank) * smooth((road - 70) / 60);
       if (cut < 6 && road > 0) {

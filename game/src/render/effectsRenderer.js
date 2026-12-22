@@ -26,8 +26,9 @@ export function emitFromRace(fx, race, dt) {
     const sin = Math.sin(kart.heading);
     const rearX = kart.x - cos * 14;
     const rearY = kart.y - sin * 14;
-    const deep = kart.depth > 0.25 && !kart.onIce;
-    const n = (kart.speed > 90 ? (deep ? 3 : 1) : 0) + (kart.ploughT > 0 ? 5 : 0) + (kart.drift.active ? 2 : 0);
+    const deep = kart.depth > 0.3 && !kart.onIce;
+    const roll = rand(fx);
+    const n = (kart.speed > 90 ? (deep ? 2 : roll < 0.35 ? 1 : 0) : 0) + (kart.ploughT > 0 ? 4 : 0) + (kart.drift.active && roll < 0.6 ? 1 : 0);
     for (let i = 0; i < n; i += 1) {
       const side = rand(fx) < 0.5 ? -1 : 1;
       const spread = kart.ploughT > 0 ? 22 : 7;
@@ -40,9 +41,9 @@ export function emitFromRace(fx, race, dt) {
         y: (kart.ploughT > 0 ? kart.y + sin * 16 : rearY) + oy,
         vx: -cos * 40 + (-sin * side) * kick * rand(fx) + (rand(fx) - 0.5) * 40,
         vy: -sin * 40 + (cos * side) * kick * rand(fx) + (rand(fx) - 0.5) * 40,
-        life: 0.5 + rand(fx) * 0.4,
+        life: 0.35 + rand(fx) * 0.3,
         age: 0,
-        size: 2.5 + rand(fx) * (deep ? 4 : 2.5),
+        size: 2 + rand(fx) * (deep ? 3.5 : 2),
         color: '255,255,255',
       });
     }
@@ -93,7 +94,7 @@ export function drawEffects(ctx, fx) {
   for (const p of fx.parts) {
     const f = 1 - p.age / p.life;
     if (p.kind === 'powder') {
-      ctx.fillStyle = `rgba(${p.color}, ${0.85 * f})`;
+      ctx.fillStyle = `rgba(${p.color}, ${0.7 * f})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size * (1.4 - f * 0.4), 0, Math.PI * 2);
       ctx.fill();

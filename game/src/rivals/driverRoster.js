@@ -1,6 +1,8 @@
 // The six drivers on the grid: their kart colours and, for the five rivals, how they race.
 // skill: how close to the limit they corner. rutTaste: how hard they hunt for packed ruts.
 // boldness: how readily they try an unploughed shortcut. mistakes: errors per minute.
+// driftTaste: how early they commit to a drift. itemPatience: how long they hold an item for
+// a good moment. The player's profile is only used when the screenshot autopilot drives.
 
 export const DRIVERS = [
   { name: 'You', color: '#ff4a26', trim: '#ffe3cf', isPlayer: true, profile: { skill: 0.95, rutTaste: 0.8, boldness: 0.5, mistakes: 0.4, driftTaste: 0.9, itemPatience: 1.5 } },

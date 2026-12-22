@@ -1,5 +1,6 @@
 // The racing line the rivals aim for: across the road toward the inside of each bend, smoothed
-// so it starts turning in before the apex, plus the corner speed each stretch allows.
+// so it starts turning in before the apex, and a look-ahead for the sharpest bend coming up
+// (each driver turns that into its own braking point from its skill).
 
 const SMOOTH = 22;
 

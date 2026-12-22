@@ -12,6 +12,8 @@ export function useItem(race, kart) {
   kart.stats.items += 1;
   const fx = Math.cos(kart.heading);
   const fy = Math.sin(kart.heading);
+  // Pucks leave from just ahead of the nose and heaps land just behind the tail, clear of the
+  // kart that used them.
   if (kind === 'puck') {
     const speed = Math.max(ITEMS.puckSpeed, kart.speed + 260);
     race.pucks.push({ x: kart.x + fx * 22, y: kart.y + fy * 22, vx: fx * speed, vy: fy * speed, life: ITEMS.puckLife, owner: kart.id, age: 0, bounces: 0 });

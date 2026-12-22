@@ -11,6 +11,8 @@ export function createCaches(track) {
 
 export function updateCaches(race, dt) {
   const field = race.karts.length;
+  // A little more generous than the crate's look, so a clipped crate still counts.
+  const reachSq = ITEMS.cacheRadius * ITEMS.cacheRadius * 1.6;
   for (const cache of race.caches) {
     cache.spin += dt;
     if (cache.cooldown > 0) {
@@ -21,7 +23,7 @@ export function updateCaches(race, dt) {
       if (kart.finished) continue;
       const dx = kart.x - cache.x;
       const dy = kart.y - cache.y;
-      if (dx * dx + dy * dy > ITEMS.cacheRadius * ITEMS.cacheRadius * 1.6) continue;
+      if (dx * dx + dy * dy > reachSq) continue;
       cache.cooldown = ITEMS.cacheRespawn;
       if (kart.item === null && kart.spinT <= 0) {
         kart.item = rollItem(race.rng, kart.place, field);

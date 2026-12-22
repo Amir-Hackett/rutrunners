@@ -7,13 +7,15 @@ let itemQueued = false;
 
 const DRIVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'ShiftLeft', 'ShiftRight']);
 
+const ITEM_KEYS = new Set(['KeyE', 'ShiftLeft', 'ShiftRight']);
+
 export function attachControls(target, onFirstGesture) {
   window.addEventListener('keydown', (e) => {
     if (DRIVE_KEYS.has(e.code)) e.preventDefault();
     onFirstGesture();
     if (!e.repeat) {
       PRESSED.push(e.code);
-      if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') itemQueued = true;
+      if (ITEM_KEYS.has(e.code)) itemQueued = true;
     }
     HELD.add(e.code);
   });

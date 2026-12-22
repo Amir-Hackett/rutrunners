@@ -3,7 +3,7 @@
 // shortcut is worth it from how ploughed it looks. It makes mistakes you can use: running wide,
 // lifting off and turning in late. The same driver, at full skill, flies the screenshot runs.
 
-import { KART } from '../core/tuning.js';
+import { KART, STEP } from '../core/tuning.js';
 import { steerForDriftYaw } from '../kart/driftCharge.js';
 import { depthAt } from '../snow/snowField.js';
 import { indexAt, wrapAngle } from '../track/splinePath.js';
@@ -175,7 +175,7 @@ export function driveRival(brain, kart, tracker, race, dt) {
 
 function decideItem(brain, kart, race, input, cutIndex) {
   if (!kart.item) return;
-  kart.itemHeldT += 1 / 60;
+  kart.itemHeldT += STEP;
   const patience = brain.profile.itemPatience;
   if (kart.itemHeldT < 0.4 * patience) return;
   const fx = Math.cos(kart.heading);
@@ -205,5 +205,3 @@ function decideItem(brain, kart, race, input, cutIndex) {
     if (kart.itemHeldT > 6 * patience) input.useItem = true;
   }
 }
-
-export const RIVAL_TOP = KART.topSpeed;

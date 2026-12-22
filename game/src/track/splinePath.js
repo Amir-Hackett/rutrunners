@@ -3,6 +3,8 @@
 // normal, half width, distance along), which the lap tracker, the snow and the rivals all read.
 
 const SAMPLE = 6;
+// Points per spline segment before resampling to even spacing.
+const DENSE = 48;
 
 function catmull(p0, p1, p2, p3, t) {
   const t2 = t * t;
@@ -20,8 +22,8 @@ function denseSamples(points, closed) {
     const p1 = at(i);
     const p2 = at(i + 1);
     const p3 = at(i + 2);
-    for (let j = 0; j < 48; j += 1) {
-      const t = j / 48;
+    for (let j = 0; j < DENSE; j += 1) {
+      const t = j / DENSE;
       out.push({ x: catmull(p0.x, p1.x, p2.x, p3.x, t), y: catmull(p0.y, p1.y, p2.y, p3.y, t), w: catmull(p0.w, p1.w, p2.w, p3.w, t) });
     }
   }

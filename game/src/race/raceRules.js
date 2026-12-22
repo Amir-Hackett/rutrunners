@@ -2,7 +2,7 @@
 // positions, the finish and the record the results screen tells its story from. Everything here
 // runs at a fixed step from a seed, with no browser needed, so a test can replay a race exactly.
 
-import { STEP, COUNTDOWN, LAPS, LAUNCH, TOW } from '../core/tuning.js';
+import { STEP, COUNTDOWN, LAPS, LAUNCH } from '../core/tuning.js';
 import { giveBoost } from '../kart/boost.js';
 import { createRandom } from '../core/seededRandom.js';
 import { createSnowField, refillSnow } from '../snow/snowField.js';
@@ -193,5 +193,3 @@ export function finishRace(race) {
 export function runSteps(race, steps, input = IDLE) {
   for (let i = 0; i < steps; i += 1) stepRace(race, input);
 }
-
-export const RACE_TOW = TOW;

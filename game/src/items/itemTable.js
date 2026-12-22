@@ -9,7 +9,7 @@ export const ITEM_KINDS = {
   squall: { name: 'Squall', short: 'SQUALL', color: '#c9a8ff', hint: 'buries every kart ahead of you in fresh powder' },
 };
 
-// Weights from first place (index 0) to last place (index 1), blended by position.
+// Each kind's weight in first place and in last place; places between blend the two.
 const ODDS = {
   puck: [52, 24],
   heap: [44, 6],

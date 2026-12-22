@@ -7,6 +7,7 @@ let master = null;
 let engine = null;
 let hiss = null;
 let muted = false;
+const MASTER_VOLUME = 0.6;
 
 export function startAudio() {
   if (audio) return;
@@ -14,7 +15,7 @@ export function startAudio() {
   if (!Ctx) return;
   audio = new Ctx();
   master = audio.createGain();
-  master.gain.value = muted ? 0 : 0.6;
+  master.gain.value = muted ? 0 : MASTER_VOLUME;
   master.connect(audio.destination);
 
   const osc = audio.createOscillator();
@@ -55,7 +56,7 @@ function noiseBuffer(seconds) {
 
 export function toggleMute() {
   muted = !muted;
-  if (master) master.gain.value = muted ? 0 : 0.6;
+  if (master) master.gain.value = muted ? 0 : MASTER_VOLUME;
   return muted;
 }
 

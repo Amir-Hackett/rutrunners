@@ -8,6 +8,7 @@ export function spinKart(kart, cause) {
   if (kart.spinT > 0 || kart.shieldT > 0 || kart.finished) return false;
   kart.spinT = SPIN.time;
   kart.shieldT = SPIN.time + SPIN.shield;
+  // Spin the way the kart was already sliding, so the hit reads as the slide getting away.
   kart.spinDir = kart.drift.dir || 1;
   kart.drift.active = false;
   kart.drift.charge = 0;

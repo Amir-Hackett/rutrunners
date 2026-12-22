@@ -19,6 +19,7 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
+// Copy first, then build: the dossier reads the copies, so it describes exactly what ships.
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });

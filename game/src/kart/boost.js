@@ -4,8 +4,10 @@
 import { BOOST } from '../core/tuning.js';
 
 export function giveBoost(kart, seconds, tier) {
+  const running = kart.boostT > 0;
   kart.boostT = Math.min(BOOST.maxTime, Math.max(0, kart.boostT) + seconds);
-  kart.boostTier = Math.max(tier, kart.boostT > 0 ? kart.boostTier : 0);
+  // A boost on top of a running one keeps the stronger flame.
+  kart.boostTier = running ? Math.max(tier, kart.boostTier) : tier;
   kart.stats.boosts += 1;
 }
 

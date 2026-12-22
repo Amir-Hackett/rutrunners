@@ -2,6 +2,7 @@
 // gives the same rivals, the same item rolls and the same mistakes every time.
 
 export function createRandom(seed) {
+  // A missing or zero seed runs as seed 1.
   let state = (seed >>> 0) || 1;
   const next = () => {
     state = (state + 0x6d2b79f5) >>> 0;

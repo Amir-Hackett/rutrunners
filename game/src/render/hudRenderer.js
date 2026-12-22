@@ -1,0 +1,285 @@
+// The quiet panels at the edges: the hook line across the top, race position and the field's
+// order on the left, lap and clock on the right, the held item bottom-left, the rut meter and
+// drift charge bottom-centre, and a minimap bottom-right. The middle of the screen is the track.
+
+import { ITEM_KINDS } from '../items/itemTable.js';
+import { snowSpeedFactor } from '../snow/snowField.js';
+import { SNOW } from '../core/tuning.js';
+import { FONT, PALETTE, formatTime, ordinal } from './palette.js';
+
+export const HOOK_LINE = 'EVERY KART CARVES THE SNOW  ·  LEAD AND YOU BREAK TRAIL  ·  FOLLOW AND YOU RIDE THE RUTS';
+
+function panel(ctx, x, y, w, h, alpha = 0.78) {
+  ctx.fillStyle = `rgba(16, 25, 58, ${alpha})`;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.fill();
+}
+
+export function drawItemIcon(ctx, kind, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (kind === 'puck') {
+    ctx.fillStyle = '#ffcf3a';
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#16182a';
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffcf3a';
+    ctx.lineWidth = s * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.7, s * 0.05);
+    ctx.lineTo(-s * 0.48, s * 0.05);
+    ctx.moveTo(-s * 0.72, -s * 0.15);
+    ctx.lineTo(-s * 0.5, -s * 0.15);
+    ctx.stroke();
+  } else if (kind === 'heap') {
+    ctx.fillStyle = '#7f9ad8';
+    ctx.beginPath();
+    ctx.ellipse(s * 0.06, s * 0.08, s * 0.46, s * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f6f9ff';
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.04, -s * 0.02, s * 0.42, s * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-s * 0.12, -s * 0.12, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'plough') {
+    ctx.fillStyle = '#ff7a3d';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = s * 0.05;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.3, -s * 0.45);
+    ctx.lineTo(s * 0.4, 0);
+    ctx.lineTo(-s * 0.3, s * 0.45);
+    ctx.lineTo(-s * 0.1, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (kind === 'squall') {
+    ctx.strokeStyle = '#c9a8ff';
+    ctx.lineWidth = s * 0.09;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i += 1) {
+      ctx.beginPath();
+      ctx.arc(0, 0, s * (0.15 + i * 0.12), i * 1.3, i * 1.3 + Math.PI * 1.2);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+  ctx.restore();
+}
+
+export function drawHud(ctx, race, view, ui) {
+  const player = race.karts[0];
+  const tracker = race.trackers[0];
+  const W = view.w;
+  const H = view.h;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textBaseline = 'middle';
+
+  // Hook line.
+  ctx.fillStyle = 'rgba(16, 25, 58, 0.82)';
+  ctx.fillRect(0, 0, W, 34);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 16px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(HOOK_LINE, W / 2, 18);
+
+  // Position and the order of the field.
+  panel(ctx, 16, 46, 184, 92);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `800 58px ${FONT}`;
+  const pos = ordinal(player.place);
+  ctx.fillText(pos, 30, 94);
+  const pw = ctx.measureText(pos).width;
+  ctx.fillStyle = '#d7defa';
+  ctx.font = `700 24px ${FONT}`;
+  ctx.fillText(`/ ${race.karts.length}`, 36 + pw, 102);
+  const ranked = [...race.karts].sort((a, b) => a.place - b.place);
+  panel(ctx, 16, 144, 184, 26 * ranked.length + 10, 0.62);
+  ranked.forEach((k, i) => {
+    const y = 162 + i * 26;
+    ctx.fillStyle = k.color;
+    ctx.fillRect(28, y - 8, 16, 16);
+    ctx.fillStyle = k.isPlayer ? '#ffffff' : '#c9d2f2';
+    ctx.font = `${k.isPlayer ? 800 : 600} 17px ${FONT}`;
+    ctx.fillText(`${k.place}  ${k.isPlayer ? 'YOU' : k.name.split(' ')[0]}`, 52, y + 1);
+    if (k.spinT > 0) {
+      ctx.fillStyle = '#ff8a8a';
+      ctx.fillText('spun', 150, y + 1);
+    }
+  });
+
+  // Lap and clock.
+  const lapNow = Math.min(race.laps, tracker.laps + 1);
+  panel(ctx, W - 196, 46, 180, 92);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 40px ${FONT}`;
+  ctx.fillText(`LAP ${lapNow}/${race.laps}`, W - 30, 82);
+  ctx.fillStyle = '#c9d2f2';
+  ctx.font = `600 18px ${FONT}`;
+  ctx.fillText(formatTime(race.t), W - 30, 118);
+
+  // Held item.
+  panel(ctx, 16, H - 112, 96, 96);
+  ctx.strokeStyle = player.item ? ITEM_KINDS[player.item].color : 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(26, H - 102, 76, 56, 8);
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  if (player.item) {
+    drawItemIcon(ctx, player.item, 64, H - 74, 50);
+    ctx.fillStyle = ITEM_KINDS[player.item].color;
+    ctx.font = `800 15px ${FONT}`;
+    ctx.fillText(ITEM_KINDS[player.item].short, 64, H - 30);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = `600 14px ${FONT}`;
+    ctx.fillText('no item', 64, H - 74);
+    ctx.fillText('drive a crate', 64, H - 30);
+  }
+
+  // Rut meter and drift charge.
+  drawTrailMeter(ctx, player, W / 2, H - 64);
+
+  drawMinimap(ctx, race, W - 216, H - 166, 200, 150);
+
+  if (ui && ui.flash && ui.flash.t > 0) {
+    ctx.textAlign = 'center';
+    ctx.font = `800 34px ${FONT}`;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.strokeText(ui.flash.text, W / 2, 190);
+    ctx.fillStyle = ui.flash.color || '#ffffff';
+    ctx.fillText(ui.flash.text, W / 2, 190);
+  }
+}
+
+function drawTrailMeter(ctx, kart, cx, cy) {
+  const w = 340;
+  panel(ctx, cx - w / 2, cy - 40, w, 82);
+  const groomedPace = snowSpeedFactor(SNOW.groomed);
+  const pace = kart.ploughT > 0 ? 1.12 : snowSpeedFactor(kart.depth);
+  const gain = Math.round((pace / groomedPace - 1) * 100);
+  let label;
+  let color;
+  if (kart.ploughT > 0) {
+    label = 'PLOUGHING';
+    color = '#ff7a3d';
+  } else if (kart.onIce) {
+    label = 'ON ICE · NO GRIP';
+    color = '#8fe3ff';
+  } else if (kart.trail === 'rut') {
+    label = 'RIDING THE RUT';
+    color = '#69c8ff';
+  } else if (kart.trail === 'breaking') {
+    label = 'BREAKING TRAIL';
+    color = PALETTE.amber;
+  } else if (kart.trail === 'powder') {
+    label = 'DEEP POWDER';
+    color = '#ff8a8a';
+  } else {
+    label = 'GROOMED SNOW';
+    color = '#d7defa';
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = color;
+  ctx.font = `800 19px ${FONT}`;
+  ctx.fillText(label, cx - w / 2 + 16, cy - 20);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${gain >= 0 ? '+' : ''}${gain}% pace`, cx + w / 2 - 16, cy - 20);
+
+  // Drift charge, three tiers.
+  const bx = cx - w / 2 + 16;
+  const bw = w - 32;
+  const by = cy + 4;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(bx, by, bw, 14);
+  const tiers = [0.75, 1.55, 2.5];
+  const charge = kart.drift.active ? kart.drift.charge : 0;
+  const frac = Math.min(1, charge / tiers[2]);
+  const tier = kart.drift.active ? kart.drift.tier : 0;
+  ctx.fillStyle = tier > 0 ? PALETTE.tierColors[tier - 1] : '#8ea0d8';
+  ctx.fillRect(bx, by, bw * frac, 14);
+  if (kart.boostT > 0) {
+    ctx.fillStyle = kart.boostTier >= 3 ? '#ff4fd0' : '#ffb21e';
+    ctx.fillRect(bx, by, bw * Math.min(1, kart.boostT / 1.5), 14);
+  }
+  ctx.fillStyle = '#ffffff';
+  for (const t of tiers) ctx.fillRect(bx + (bw * t) / tiers[2] - 1, by - 3, 2, 20);
+  ctx.textAlign = 'center';
+  ctx.font = `700 13px ${FONT}`;
+  ctx.fillStyle = '#c9d2f2';
+  ctx.fillText(kart.boostT > 0 ? 'BOOST' : kart.drift.active ? 'DRIFT CHARGE · release to boost' : 'hold SPACE in a turn to drift', cx, by + 29);
+}
+
+function drawMinimap(ctx, race, x, y, w, h) {
+  panel(ctx, x, y, w, h, 0.7);
+  const track = race.track;
+  const s = Math.min((w - 20) / track.world.w, (h - 20) / track.world.h);
+  const ox = x + (w - track.world.w * s) / 2;
+  const oy = y + (h - track.world.h * s) / 2;
+  const main = track.main;
+  ctx.strokeStyle = '#d7defa';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let i = 0; i <= main.count; i += 4) {
+    const k = i % main.count;
+    if (i === 0) ctx.moveTo(ox + main.x[k] * s, oy + main.y[k] * s);
+    else ctx.lineTo(ox + main.x[k] * s, oy + main.y[k] * s);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(143, 211, 255, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3, 3]);
+  for (const cut of track.shortcuts) {
+    ctx.beginPath();
+    for (let i = 0; i < cut.path.count; i += 3) {
+      if (i === 0) ctx.moveTo(ox + cut.path.x[i] * s, oy + cut.path.y[i] * s);
+      else ctx.lineTo(ox + cut.path.x[i] * s, oy + cut.path.y[i] * s);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const k of [...race.karts].reverse()) {
+    ctx.fillStyle = k.color;
+    ctx.strokeStyle = k.isPlayer ? '#fff' : PALETTE.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox + k.x * s, oy + k.y * s, k.isPlayer ? 6 : 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+/** Countdown numbers and the lap count over the grid. */
+export function drawCountdown(ctx, race, view) {
+  const W = view.w;
+  const H = view.h;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const n = Math.ceil(race.countdown - 0.2);
+  const text = n > 0 ? String(Math.min(3, n)) : 'GO!';
+  ctx.font = `900 120px ${FONT}`;
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.strokeText(text, W / 2, H * 0.36);
+  ctx.fillStyle = n > 0 ? '#ffffff' : PALETTE.amber;
+  ctx.fillText(text, W / 2, H * 0.36);
+  ctx.font = `800 30px ${FONT}`;
+  ctx.lineWidth = 6;
+  ctx.strokeText(`LAP 1 OF ${race.laps}`, W / 2, H * 0.36 + 86);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(`LAP 1 OF ${race.laps}`, W / 2, H * 0.36 + 86);
+}

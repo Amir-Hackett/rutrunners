@@ -1,0 +1,238 @@
+// The game loop and its screens: title (with a live race running behind it), countdown and race,
+// pause, and results. The race rules step at a fixed rate; drawing follows the screen's refresh.
+// ?shot=... stages a screenshot scene from a seeded run and holds it.
+
+import { STEP } from './core/tuning.js';
+import { buildTrack } from './track/buildTrack.js';
+import { TRACKS } from './track/trackLayouts.js';
+import { createRace, stepRace } from './race/raceRules.js';
+import { tellRaceStory } from './race/raceStory.js';
+import { attachControls, clearItemQueue, readDriving, takePresses } from './input/controls.js';
+import { sfx, startAudio, toggleMute, updateKartSound } from './audio/synthSound.js';
+import { stageShot } from './shots/shotDirector.js';
+import { createCamera, followKart } from './render/camera.js';
+import { createSnowPainter } from './render/snowRenderer.js';
+import { buildScenery } from './render/sceneryRenderer.js';
+import { createEffects, emitFromRace, updateEffects } from './render/effectsRenderer.js';
+import { drawWorld } from './render/frameRenderer.js';
+import { drawCountdown, drawHud } from './render/hudRenderer.js';
+import { drawPause, drawResults, drawTitle } from './render/screenRenderer.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const status = document.getElementById('status');
+const params = new URLSearchParams(location.search);
+const view = { w: 1280, h: 720 };
+
+const game = {
+  screen: 'title',
+  paused: false,
+  trackIndex: Number(params.get('track') || 0) % TRACKS.length,
+  track: null,
+  race: null,
+  painter: null,
+  scenery: null,
+  fx: createEffects(),
+  camera: createCamera(),
+  time: 0,
+  story: null,
+  ui: { flash: null },
+  prev: null,
+  frozen: false,
+  backwardsT: 0,
+};
+
+function resize() {
+  view.w = canvas.width = Math.max(640, window.innerWidth);
+  view.h = canvas.height = Math.max(400, window.innerHeight);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function loadTrack(index) {
+  game.trackIndex = index;
+  game.track = buildTrack(index);
+  game.painter = createSnowPainter(createRace(game.track).snow, game.track.sky);
+  game.scenery = buildScenery(game.track);
+}
+
+function newRace(autopilot, seed = Math.floor(Math.random() * 1e6)) {
+  game.race = createRace(game.track, { seed, autopilot });
+  game.fx = createEffects();
+  game.story = null;
+  game.prev = snapshot(game.race);
+  followKart(game.camera, game.race.karts[0], view, STEP, true);
+}
+
+function snapshot(race) {
+  const p = race.karts[0];
+  return { lap: race.trackers[0].laps, place: p.place, spins: p.stats.spins, item: p.item, boosts: p.stats.boosts, phase: race.phase, count: Math.ceil(race.countdown), progress: race.trackers[0].progress, tows: p.stats.tows, hits: p.stats.hitsLanded };
+}
+
+function flash(text, color, t = 1.4) {
+  game.ui.flash = { text, color, t };
+  status.textContent = text;
+}
+
+/** Sounds and messages from what changed for the player this step. */
+function react(race) {
+  const now = snapshot(race);
+  const was = game.prev;
+  const p = race.karts[0];
+  if (race.phase === 'countdown' && now.count !== was.count && now.count <= 3 && now.count > 0) sfx.countdown();
+  if (was.phase === 'countdown' && now.phase === 'racing') {
+    sfx.go();
+    flash('GO!', '#ffb21e', 0.8);
+  }
+  if (now.lap > was.lap && !p.finished) {
+    sfx.lap();
+    flash(now.lap === race.laps - 1 ? 'FINAL LAP' : `LAP ${now.lap + 1}`, '#ffffff');
+  }
+  if (p.finished && !game.prevFinished) {
+    sfx.finish();
+    flash(p.place === 1 ? 'FIRST ACROSS THE LINE!' : `FINISHED ${p.place}`, '#ffb21e', 3);
+  }
+  game.prevFinished = p.finished;
+  if (now.spins > was.spins) {
+    sfx.hit();
+    game.camera.shake = 0.6;
+    const by = p.lastHit && p.lastHit.by >= 0 ? race.karts[p.lastHit.by].name.split(' ')[0] : '';
+    flash(by ? `SPUN BY ${by.toUpperCase()}'S ${p.lastHit.item.toUpperCase()}` : 'SPUN OUT', '#ff8a8a');
+  }
+  if (now.hits > was.hits) flash('HIT!', '#ffb21e', 0.9);
+  if (now.item && !was.item) sfx.pickup();
+  if (!now.item && was.item) sfx.use();
+  if (now.boosts > was.boosts) sfx.boost(p.boostTier);
+  if (now.tows > was.tows) flash('TOWED BACK BY THE SWEEPER', '#8fd3ff', 2);
+  if (race.phase === 'racing' && !p.finished) {
+    game.backwardsT = now.progress < was.progress - 0.5 ? game.backwardsT + STEP : Math.max(0, game.backwardsT - STEP * 2);
+    if (game.backwardsT > 1) flash('WRONG WAY', '#ff8a8a', 0.3);
+  }
+  game.prev = now;
+}
+
+function startRace() {
+  newRace(false);
+  game.screen = 'race';
+  game.paused = false;
+  clearItemQueue();
+}
+
+function handlePresses() {
+  for (const key of takePresses()) {
+    if (key === 'KeyM') {
+      const m = toggleMute();
+      status.textContent = m ? 'Sound off' : 'Sound on';
+      continue;
+    }
+    if (game.screen === 'title') {
+      if (key === 'Enter' || key === 'Click' || key === 'Space') startRace();
+      else if (key === 'KeyT') {
+        loadTrack((game.trackIndex + 1) % TRACKS.length);
+        newRace(true);
+      }
+    } else if (game.screen === 'race') {
+      if (key === 'KeyP' || key === 'Escape') game.paused = !game.paused;
+      else if (game.paused && key === 'KeyR') startRace();
+      else if (game.paused && key === 'KeyQ') toTitle();
+    } else if (game.screen === 'results') {
+      if (key === 'Enter') startRace();
+      else if (key === 'KeyT') {
+        loadTrack((game.trackIndex + 1) % TRACKS.length);
+        startRace();
+      } else if (key === 'KeyQ' || key === 'Escape') toTitle();
+    }
+  }
+}
+
+function toTitle() {
+  game.screen = 'title';
+  newRace(true);
+}
+
+function step() {
+  const race = game.race;
+  if (game.screen === 'race' && !game.paused) {
+    stepRace(race, readDriving());
+    react(race);
+    if (race.phase === 'results' && !game.story) {
+      game.story = tellRaceStory(race);
+      game.screen = 'results';
+      status.textContent = `Finished ${race.karts[0].place} of ${race.karts.length}`;
+    }
+  } else if (game.screen === 'title') {
+    stepRace(race);
+    if (race.phase === 'results') newRace(true);
+  } else if (game.screen === 'results') {
+    stepRace(race);
+  }
+  if (!game.paused) {
+    emitFromRace(game.fx, race, STEP);
+    updateEffects(game.fx, STEP);
+    followKart(game.camera, race.karts[0], view, STEP);
+  }
+  if (game.ui.flash) game.ui.flash.t -= STEP;
+}
+
+function draw() {
+  const race = game.race;
+  drawWorld(ctx, race, view, game.camera, game.painter, game.scenery, game.fx, game.time);
+  if (game.screen === 'title') {
+    drawTitle(ctx, view, { time: game.time, trackName: game.track.name, laps: race.laps, trackCount: TRACKS.length });
+    return;
+  }
+  drawHud(ctx, race, view, game.ui);
+  if (race.phase === 'countdown') drawCountdown(ctx, race, view);
+  if (game.screen === 'results' && game.story) drawResults(ctx, race, game.story, view, game.time);
+  if (game.paused) drawPause(ctx, view);
+}
+
+let last = performance.now();
+let acc = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (!game.frozen) {
+    game.time += dt;
+    handlePresses();
+    acc += dt;
+    while (acc >= STEP) {
+      step();
+      acc -= STEP;
+    }
+    if (game.race) updateKartSound(game.race.karts[0], game.screen === 'race' && !game.paused);
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+attachControls(canvas, startAudio);
+loadTrack(game.trackIndex);
+
+const shot = params.get('shot');
+if (shot) {
+  const staged = stageShot(game.track, shot, Number(params.get('seed') || 1));
+  game.race = staged.race;
+  game.fx = createEffects();
+  const warm = 120;
+  for (let f = 0; f < staged.targetFrame; f += 1) {
+    stepRace(game.race);
+    if (f >= staged.targetFrame - warm) {
+      emitFromRace(game.fx, game.race, STEP);
+      updateEffects(game.fx, STEP);
+      followKart(game.camera, game.race.karts[0], view, STEP, f === staged.targetFrame - warm);
+    }
+  }
+  game.time = staged.targetFrame * STEP;
+  game.screen = shot === 'finish' ? 'results' : 'race';
+  if (game.screen === 'results') game.story = tellRaceStory(game.race);
+  game.frozen = true;
+  window.__shot = { kind: shot, seed: staged.seed, frame: staged.targetFrame, t: game.race.t, place: game.race.karts[0].place };
+} else {
+  newRace(true);
+}
+requestAnimationFrame((now) => {
+  last = now;
+  frame(now);
+  window.__ready = true;
+});

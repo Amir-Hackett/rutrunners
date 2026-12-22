@@ -5,6 +5,7 @@
 import { STEP } from './core/tuning.js';
 import { buildTrack } from './track/buildTrack.js';
 import { TRACKS } from './track/trackLayouts.js';
+import { depthAt } from './snow/snowField.js';
 import { createRace, stepRace } from './race/raceRules.js';
 import { tellRaceStory } from './race/raceStory.js';
 import { attachControls, clearItemQueue, readDriving, takePresses } from './input/controls.js';
@@ -109,8 +110,10 @@ function react(race) {
   if (now.tows > was.tows) flash('TOWED BACK BY THE SWEEPER', '#8fd3ff', 2);
   if (now.cut >= 0 && now.cut !== was.cut) {
     const name = race.track.shortcuts[now.cut].name.toUpperCase();
+    // Judge the lane by the snow a little way ahead, not the junction the kart is on.
+    const ahead = depthAt(race.snow, p.x + Math.cos(p.heading) * 48, p.y + Math.sin(p.heading) * 48);
     if (p.ploughT > 0) flash(`PLOUGHING ${name} OPEN`, '#ff7a3d', 2.4);
-    else if (p.depth > 0.6) flash(`${name}: FRESH POWDER`, '#ff8a8a', 1.6);
+    else if (ahead > 0.55) flash(`${name}: FRESH POWDER`, '#ff8a8a', 1.6);
     else flash(`${name}: RIDING THE RUTS`, '#69c8ff', 1.6);
   }
   if (race.phase === 'racing' && !p.finished) {

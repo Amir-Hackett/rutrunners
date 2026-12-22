@@ -16,14 +16,22 @@ export function createSnowField(track) {
   const { cols, rows, cell, roadEdge, cutEdge } = track.grid;
   const base = new Float32Array(cols * rows);
   const ice = new Uint8Array(cols * rows);
+  // How far inside the lake shore each cell is (0 on land, 1 a few units in), for a smooth edge.
+  const shore = new Float32Array(cols * rows);
+  const lake = track.lake;
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       const k = r * cols + c;
       const x = (c + 0.5) * cell;
       const y = (r + 0.5) * cell;
+      if (lake) {
+        const q = Math.hypot((x - lake.x) / lake.rx, (y - lake.y) / lake.ry);
+        shore[k] = Math.max(0, Math.min(1, ((1 - q) * Math.min(lake.rx, lake.ry)) / 7 + 0.5));
+      }
       if (inLake(track.lake, x, y)) {
         ice[k] = 1;
-        base[k] = SNOW.ice;
+        // A thin drift of snow along the shore line softens the step from ice to bank.
+        base[k] = SNOW.ice + (1 - shore[k]) * 0.3;
         continue;
       }
       const road = roadEdge[k];
@@ -45,6 +53,7 @@ export function createSnowField(track) {
     cell,
     base,
     ice,
+    shore,
     depth: Float32Array.from(base),
     band: 0,
     version: 0,

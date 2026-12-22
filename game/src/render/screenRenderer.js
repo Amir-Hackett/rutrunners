@@ -226,7 +226,10 @@ function drawPlaceChart(ctx, race, x, y, w, h) {
   }
   // Lap marks from the leader's laps.
   ctx.fillStyle = '#aab6e4';
-  ctx.font = `700 11px ${FONT}`;
+  ctx.save();
+  ctx.font = `700 12px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
   let lastLap = 0;
   for (const h2 of hist) {
     const lap = Math.max(...h2.laps);
@@ -234,9 +237,10 @@ function drawPlaceChart(ctx, race, x, y, w, h) {
       lastLap = lap;
       const xx = x + (h2.t / tMax) * w;
       ctx.fillRect(xx, y - 4, 1, h + 8);
-      ctx.fillText(`L${lap + 1}`, xx + 3, y - 2);
+      ctx.fillText(`lap ${lap + 1}`, xx + 4, y - 4);
     }
   }
+  ctx.restore();
   for (const k of [...race.karts].reverse()) {
     ctx.strokeStyle = k.color;
     ctx.lineWidth = k.isPlayer ? 5 : 3;

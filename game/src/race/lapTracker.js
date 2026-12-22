@@ -79,6 +79,7 @@ export function updateLapTracker(tracker, track, kart, time, laps, dt) {
   tracker.lateral = at.lateral;
   // A shortcut is taken once the kart is properly inside it, not when it brushes the junction.
   tracker.onCut = at.cut;
+  tracker.cutFrac = at.cut >= 0 ? at.cutFrac : 0;
   const key = `${tracker.laps}:${at.cut}`;
   if (at.cut >= 0 && at.cutFrac > 0.3 && at.cutFrac < 0.7 && !tracker.cutsTaken.includes(key)) {
     tracker.cutsTaken.push(key);

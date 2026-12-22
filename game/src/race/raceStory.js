@@ -51,7 +51,8 @@ export function tellRaceStory(race) {
     if (!swing || lost > swing.lost) swing = { ...e, before, after, lost };
   }
   if (swing && swing.lost > 0) {
-    const by = swing.by >= 0 ? `${name(swing.by)}'s ${KIND_NAMES[swing.item]}` : 'a pile-up';
+    const owner = swing.by === 0 ? 'your' : `${name(swing.by)}'s`;
+    const by = swing.by >= 0 ? `${owner} ${KIND_NAMES[swing.item]}` : 'a pile-up';
     lines.push(`Biggest swing: ${by} spun ${name(swing.kart)} on lap ${swing.lap}, ${ordinalShort(swing.before)} to ${ordinalShort(swing.after)}.`);
   } else if (swing) {
     lines.push(`${race.events.filter((e) => e.type === 'hit').length} hits landed, and none cost a place.`);

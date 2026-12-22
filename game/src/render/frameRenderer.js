@@ -13,7 +13,7 @@ export function drawWorld(ctx, race, view, camera, painter, scenery, fx, time) {
   ctx.fillRect(0, 0, view.w, view.h);
   applyCamera(ctx, camera, view);
   const b = visibleBounds(camera, view);
-  drawSnow(ctx, painter, race.snow);
+  drawSnow(ctx, painter, race.snow, b);
   drawStartLine(ctx, scenery);
   drawTreeShadows(ctx, race.track, b);
   drawPoles(ctx, scenery, b);

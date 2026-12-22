@@ -10,38 +10,43 @@ const SCORERS = {
   cover: (race) => {
     if (race.phase !== 'racing' || race.t < 14) return 0;
     const p = race.karts[0];
+    // Roughly what the follow camera frames: centred ahead of the kart, about 760 x 420 units.
+    const cx = p.x + p.vx * 0.42;
+    const cy = p.y + p.vy * 0.42;
+    const seen = (x, y, mx = 340, my = 170) => Math.abs(x - cx) < mx && Math.abs(y - cy) < my;
     let near = 0;
     let ahead = 0;
     for (const k of race.karts) {
-      if (k === p) continue;
-      const d = Math.hypot(k.x - p.x, k.y - p.y);
-      if (d < 230) near += 1;
-      if (d < 230 && k.place < p.place) ahead += 1;
+      if (k === p || !seen(k.x, k.y, 300, 150)) continue;
+      near += 1;
+      if (k.place < p.place) ahead += 1;
+      if (k.spinT > 0) near += 1;
     }
-    let puck = 0;
-    for (const pk of race.pucks) if (Math.hypot(pk.x - p.x, pk.y - p.y) < 330) puck = 1;
-    let crate = 0;
-    for (const c of race.caches) if (c.cooldown === 0 && Math.hypot(c.x - p.x, c.y - p.y) < 300) crate = 1;
+    const puck = race.pucks.some((pk) => seen(pk.x, pk.y)) ? 1 : 0;
+    const crate = race.caches.some((c) => c.cooldown === 0 && seen(c.x, c.y, 320, 150)) ? 1 : 0;
     const corner = p.drift.active && p.drift.tier >= 1 ? 1 : 0;
     const placed = p.place >= 2 && p.place <= 4 ? 1 : 0;
     const onRoad = p.trail === 'rut' || p.trail === 'road' || p.trail === 'breaking' ? 1 : -3;
-    return Math.min(near, 4) * 2 + ahead + puck * 4 + crate * 1.5 + corner * 3 + placed * 2 + onRoad * 2;
+    return Math.min(near, 4) * 2 + ahead + puck * 4 + crate * 3 + corner * 3 + placed * 2 + onRoad * 2 + (p.spinT > 0 ? -8 : 0);
   },
   payoff: (race) => {
     if (race.phase !== 'racing' || race.t < 6) return 0;
     const p = race.karts[0];
     const tr = race.trackers[0];
+    if (!(p.ploughT > 0 && tr.onCut >= 0)) return 0;
     let score = 0;
     // The idea paying off: the player ploughing a shortcut open while the pack is still on the road.
     if (p.ploughT > 0 && tr.onCut >= 0) score += 10 + (p.ploughT < 2.6 && p.ploughT > 1.2 ? 3 : 0);
     if (p.boostT > 0 && p.lastDriftTier >= 2) score += 4;
     if (tr.onCut >= 0) score += 3;
     if (p.spinT > 0) score -= 6;
+    // Early in the cut, so the call-out is still up and the fresh powder ahead shows.
+    if (tr.onCut >= 0 && tr.cutFrac > 0.12 && tr.cutFrac < 0.5) score += 3;
     for (const k of race.karts) {
       if (k === p) continue;
-      const d = Math.hypot(k.x - p.x, k.y - p.y);
-      if (d < 380 && race.trackers[k.id].onCut < 0) score += 1;
-      if (d < 380 && (k.ploughT > 0 || k.spinT > 0)) score -= 3;
+      const inView = Math.abs(k.x - p.x) < 520 && Math.abs(k.y - p.y) < 260;
+      if (inView && race.trackers[k.id].onCut < 0) score += 2;
+      if (inView && (k.ploughT > 0 || k.spinT > 0)) score -= 3;
     }
     return score;
   },

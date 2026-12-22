@@ -41,19 +41,27 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-export function paintSnow(painter, snow) {
-  if (painter.painted === snow.version) return painter.canvas;
+/** Repaint the cells inside `b` (world bounds; the whole field on the first call). */
+export function paintSnow(painter, snow, b) {
+  if (painter.painted === snow.version && painter.lastBounds === b) return painter.canvas;
+  const whole = painter.painted === -1 || !b;
   painter.painted = snow.version;
-  const { cols, rows, depth, ice } = snow;
+  painter.lastBounds = b;
+  const { cols, rows, depth } = snow;
+  const c0 = whole ? 0 : Math.max(0, Math.floor(b.x0 / snow.cell) - 2);
+  const c1 = whole ? cols - 1 : Math.min(cols - 1, Math.ceil(b.x1 / snow.cell) + 2);
+  const r0 = whole ? 0 : Math.max(0, Math.floor(b.y0 / snow.cell) - 2);
+  const r1 = whole ? rows - 1 : Math.min(rows - 1, Math.ceil(b.y1 / snow.cell) + 2);
+  if (c1 < c0 || r1 < r0) return painter.canvas;
   const px = painter.image.data;
   const { deep, groomed, rut, ice: iceC, iceDeep } = PALETTE;
   const sx = painter.sunX;
   const sy = painter.sunY;
   const grain = painter.grain;
-  for (let r = 0; r < rows; r += 1) {
+  for (let r = r0; r <= r1; r += 1) {
     const up = r > 0 ? -cols : 0;
     const down = r < rows - 1 ? cols : 0;
-    for (let c = 0; c < cols; c += 1) {
+    for (let c = c0; c <= c1; c += 1) {
       const k = r * cols + c;
       const d = depth[k];
       const gx = depth[k + (c < cols - 1 ? 1 : 0)] - depth[k - (c > 0 ? 1 : 0)];
@@ -63,9 +71,11 @@ export function paintSnow(painter, snow) {
       let cr;
       let cg;
       let cb;
-      if (ice[k] && d < 0.12) {
-        // Clear black ice: smooth bands of sheen, with dark cracks where the static pattern says.
-        const t = Math.min(1, d / 0.12);
+      const shoreK = snow.shore[k];
+      if (shoreK > 0 && d < 0.12) {
+        // Clear black ice: smooth bands of sheen, with dark cracks where the static pattern says,
+        // blended into the snow over the last few units of shore.
+        const t = Math.max(Math.min(1, d / 0.12), 1 - shoreK);
         const sheen = Math.sin((c + r * 0.6) * 0.09) * 0.5 + 0.5;
         cr = lerp(iceC[0] - 18 + sheen * 30, deep[0], t);
         cg = lerp(iceC[1] - 12 + sheen * 26, deep[1], t);
@@ -106,12 +116,12 @@ export function paintSnow(painter, snow) {
       px[o + 3] = 255;
     }
   }
-  painter.ctx.putImageData(painter.image, 0, 0);
+  painter.ctx.putImageData(painter.image, 0, 0, c0, r0, c1 - c0 + 1, r1 - r0 + 1);
   return painter.canvas;
 }
 
-export function drawSnow(ctx, painter, snow) {
-  const canvas = paintSnow(painter, snow);
+export function drawSnow(ctx, painter, snow, bounds) {
+  const canvas = paintSnow(painter, snow, bounds);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(canvas, 0, 0, snow.cols * snow.cell, snow.rows * snow.cell);
 }

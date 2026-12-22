@@ -34,7 +34,7 @@ export function createSnowField(track) {
       if (road > 70) depth = SNOW.bank + (SNOW.deepBank - SNOW.bank) * smooth((road - 70) / 60);
       if (cut < 6 && road > 0) {
         const powder = nearestCutPowder(track, x, y);
-        depth = Math.min(depth, powder + (SNOW.bank - powder) * smooth(cut / 6));
+        depth = powder + (Math.max(depth, SNOW.bank) - powder) * smooth(cut / 6);
       }
       base[k] = depth;
     }

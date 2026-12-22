@@ -23,8 +23,9 @@ export const KART = {
 export const DRIFT = {
   minSpeed: 130,
   grip: 2.4,
-  baseYaw: 1.35,
-  steerYaw: 1.55,
+  // Yaw while drifting: baseYaw when counter-steering, baseYaw + 2 * steerYaw when steering in.
+  baseYaw: 0.5,
+  steerYaw: 0.88,
   // Charge needed for each boost tier, and the boost each tier gives on release.
   tiers: [0.75, 1.55, 2.5],
   boosts: [0.55, 1.0, 1.5],
@@ -79,5 +80,6 @@ export const ITEMS = {
 
 export const TOW = {
   offTrackLimit: 2.4,
+  idleLimit: 4,
   penalty: 1.2,
 };

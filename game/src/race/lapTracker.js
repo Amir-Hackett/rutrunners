@@ -85,8 +85,11 @@ export function updateLapTracker(tracker, track, kart, time, laps, dt) {
     kart.stats.shortcuts += 1;
   }
   tracker.strayT = at.lateral > at.halfWidth + 75 ? tracker.strayT + dt : 0;
-  if (tracker.strayT > TOW.offTrackLimit) {
+  // No new ground for a while (wedged in the pines, or lost): the sweeper comes too.
+  tracker.idleT = tracker.progress > tracker.best + 0.5 ? 0 : (tracker.idleT || 0) + dt;
+  if (tracker.strayT > TOW.offTrackLimit || tracker.idleT > TOW.idleLimit) {
     tracker.strayT = 0;
+    tracker.idleT = 0;
     return 'tow';
   }
   if (tracker.progress > tracker.best) tracker.best = tracker.progress;

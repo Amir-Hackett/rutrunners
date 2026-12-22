@@ -53,7 +53,13 @@ export function stepKart(kart, input, race, dt) {
   if (kart.driftReleaseT > 0) kart.driftReleaseT = Math.max(0, kart.driftReleaseT - dt);
   const control = kart.spinT > 0 ? { throttle: 0, brake: 0, steer: 0, drift: false } : input;
 
-  const depth = depthAt(snow, kart.x, kart.y);
+  // The snow that matters is under the tyres: ride an old rut with both wheels to feel its pace.
+  // Read it at the front wheels; the rear wheels pack it (below), so a kart never reads its own rut.
+  const ox = -Math.sin(kart.heading) * SNOW.tyreOffset;
+  const oy = Math.cos(kart.heading) * SNOW.tyreOffset;
+  const ax = kart.x + Math.cos(kart.heading) * 11;
+  const ay = kart.y + Math.sin(kart.heading) * 11;
+  const depth = (depthAt(snow, ax + ox, ay + oy) + depthAt(snow, ax - ox, ay - oy)) / 2;
   const ice = isIce(snow, kart.x, kart.y);
   kart.depth = depth;
   kart.onIce = ice;
@@ -122,7 +128,7 @@ export function stepKart(kart, input, race, dt) {
     } else kart.trail = depth >= 0.6 ? 'powder' : 'road';
     if (ploughing) {
       packDisc(snow, kart.x + fx * 10, kart.y + fy * 10, ITEMS.ploughRadius, 0.02);
-    } else rollTyres(snow, kart.x, kart.y, kart.heading, moved, kart.drift.active ? 1.25 : 1);
+    } else rollTyres(snow, kart.x - fx * 9, kart.y - fy * 9, kart.heading, moved, kart.drift.active ? 1.25 : 1);
   } else kart.trail = 'ice';
 }
 

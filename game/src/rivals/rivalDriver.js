@@ -4,12 +4,13 @@
 // lifting off and turning in late. The same driver, at full skill, flies the screenshot runs.
 
 import { KART } from '../core/tuning.js';
+import { steerForDriftYaw } from '../kart/driftCharge.js';
 import { depthAt } from '../snow/snowField.js';
 import { indexAt, wrapAngle } from '../track/splinePath.js';
 import { sharpestAhead } from './racingLine.js';
 
 export function createRivalBrain(profile, rng) {
-  return { profile, rng, wobble: rng.range(0, 6.28), mistake: null, mistakeT: 0, stuckT: 0, reverseT: 0, cutPlan: new Map(), driftHold: 0, laneBias: 0 };
+  return { profile, rng, wobble: rng.range(0, 6.28), mistake: null, mistakeT: 0, stuckT: 0, reverseT: 0, cutPlan: new Map(), driftHold: 0, driftGoal: 1, laneBias: 0 };
 }
 
 function wrapDelta(d, L) {
@@ -125,15 +126,22 @@ export function driveRival(brain, kart, tracker, race, dt) {
   }
   if (brain.mistake === 'lift') input.throttle = 0;
 
-  // Drift the sharper bends; let go as the bend opens out.
+  // Drift the bends: steer the slide by feel for the yaw the line needs, hold it while the bend
+  // lasts, and let go for the boost as it opens out (or once the charge is as high as they dare).
   if (kart.drift.active) {
-    input.drift = Math.abs(diff) > 0.08 && Math.sign(diff) === kart.drift.dir && brain.driftHold < 2.6;
     brain.driftHold += dt;
-    if (kart.drift.tier === 0 && Math.abs(diff) > 0.05) input.drift = true;
-    input.steer = Math.max(-1, Math.min(1, diff * 3.4));
+    input.steer = steerForDriftYaw(kart, diff * 3.2 + kart.drift.dir * curveAhead * fwd * 0.5);
+    const bendLasts = curveAhead > 0.0022 && Math.sign(diff || kart.drift.dir) === kart.drift.dir;
+    const greedy = kart.drift.tier < brain.driftGoal;
+    input.drift = brain.driftHold < 3.2 && (bendLasts || (greedy && Math.abs(diff) < 0.5));
+    if (Math.abs(diff) > 0.9) input.drift = false;
   } else {
     brain.driftHold = 0;
-    if (curveAhead > 0.0036 && fwd > 160 && Math.abs(diff) > 0.1 && rng.next() < profile.driftTaste * 0.1) input.drift = true;
+    if (cutIndex < 0 && curveAhead > 0.0032 && fwd > 170 && Math.abs(diff) > 0.06 && rng.next() < profile.driftTaste * 0.12) {
+      input.drift = true;
+      input.steer = Math.sign(diff);
+      brain.driftGoal = 1 + Math.floor(rng.next() * 2.2 * profile.driftTaste + profile.skill * 0.6);
+    }
   }
 
   // Mistakes the player can punish.

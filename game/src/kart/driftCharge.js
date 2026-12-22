@@ -45,6 +45,12 @@ export function endDrift(kart) {
 
 /** Yaw rate while drifting: steering into the drift tightens it, counter-steering opens it. */
 export function driftYaw(kart, steer) {
-  const into = steer * kart.drift.dir;
-  return kart.drift.dir * (DRIFT.baseYaw + DRIFT.steerYaw * (0.5 + 0.5 * into));
+  const into = Math.max(-1, Math.min(1, steer * kart.drift.dir));
+  return kart.drift.dir * (DRIFT.baseYaw + DRIFT.steerYaw * (1 + into));
+}
+
+/** The steering that asks a drift for a given yaw rate (what a driver does by feel). */
+export function steerForDriftYaw(kart, yaw) {
+  const into = (yaw * kart.drift.dir - DRIFT.baseYaw) / DRIFT.steerYaw - 1;
+  return Math.max(-1, Math.min(1, into)) * kart.drift.dir;
 }

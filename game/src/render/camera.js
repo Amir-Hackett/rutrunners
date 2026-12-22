@@ -19,6 +19,26 @@ export function followKart(camera, kart, view, dt, snap = false) {
   if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 2.5);
 }
 
+/** The grid camera for the countdown: the whole field and the gate ahead of it. */
+export function frameGrid(camera, race, scenery, view, snap = false) {
+  const g = scenery.gate;
+  let x = g.x;
+  let y = g.y;
+  for (const k of race.karts) {
+    x += k.x;
+    y += k.y;
+  }
+  x /= race.karts.length + 1;
+  y /= race.karts.length + 1;
+  const zoom = Math.min(view.w / 1180, view.h / 700) * 1.5;
+  const k = snap ? 1 : 0.08;
+  // The field sits low in the frame, under the countdown.
+  y -= (view.h * 0.14) / zoom;
+  camera.x += (x - camera.x) * k;
+  camera.y += (y - camera.y) * k;
+  camera.zoom += (zoom - camera.zoom) * k;
+}
+
 /** The finish camera: hold on the start gate, set high in the frame above the results. */
 export function parkAtFinish(camera, scenery, view, snap = false) {
   const g = scenery.gate;

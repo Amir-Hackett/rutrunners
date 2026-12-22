@@ -32,11 +32,17 @@ const SCORERS = {
     const p = race.karts[0];
     const tr = race.trackers[0];
     let score = 0;
-    // The idea paying off: the player ploughing a shortcut open, rivals queueing in the new lane.
-    if (p.ploughT > 0 && tr.onCut >= 0) score += 10 + (p.ploughT < 2.4 ? 3 : 0);
+    // The idea paying off: the player ploughing a shortcut open while the pack is still on the road.
+    if (p.ploughT > 0 && tr.onCut >= 0) score += 10 + (p.ploughT < 2.6 && p.ploughT > 1.2 ? 3 : 0);
     if (p.boostT > 0 && p.lastDriftTier >= 2) score += 4;
     if (tr.onCut >= 0) score += 3;
-    for (const k of race.karts) if (k !== p && Math.hypot(k.x - p.x, k.y - p.y) < 260) score += 1;
+    if (p.spinT > 0) score -= 6;
+    for (const k of race.karts) {
+      if (k === p) continue;
+      const d = Math.hypot(k.x - p.x, k.y - p.y);
+      if (d < 380 && race.trackers[k.id].onCut < 0) score += 1;
+      if (d < 380 && (k.ploughT > 0 || k.spinT > 0)) score -= 3;
+    }
     return score;
   },
   // Just after the player wins: still at the gate, the next kart about to cross behind.

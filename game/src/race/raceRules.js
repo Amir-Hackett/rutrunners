@@ -2,7 +2,8 @@
 // positions, the finish and the record the results screen tells its story from. Everything here
 // runs at a fixed step from a seed, with no browser needed, so a test can replay a race exactly.
 
-import { STEP, COUNTDOWN, LAPS, TOW } from '../core/tuning.js';
+import { STEP, COUNTDOWN, LAPS, LAUNCH, TOW } from '../core/tuning.js';
+import { giveBoost } from '../kart/boost.js';
 import { createRandom } from '../core/seededRandom.js';
 import { createSnowField, refillSnow } from '../snow/snowField.js';
 import { collideKarts, createKart, stepKart } from '../kart/kartPhysics.js';
@@ -86,10 +87,16 @@ export function stepRace(race, playerInput = IDLE) {
   for (const burst of race.bursts) burst.t += dt;
   race.bursts = race.bursts.filter((b) => b.t < 1.2);
   if (race.phase === 'countdown') {
+    const player = race.karts[0];
+    if (!race.autopilot) {
+      if (playerInput.throttle && player.launchPress === undefined) player.launchPress = race.countdown;
+      if (!playerInput.throttle && race.countdown > LAUNCH.window) player.launchPress = undefined;
+    }
     race.countdown -= dt;
     if (race.countdown <= 0) {
       race.phase = 'racing';
       race.countdown = 0;
+      launchField(race);
     }
     return;
   }
@@ -140,6 +147,29 @@ export function stepRace(race, playerInput = IDLE) {
   if (player.finished && race.resultsAt === null && !race.untilAllFinish) race.resultsAt = race.t + 20;
   const allDone = race.karts.every((k) => k.finished);
   if ((race.resultsAt !== null && race.t >= race.resultsAt) || allDone || race.t > 60 * 8) finishRace(race);
+}
+
+/**
+ * The launch: throttle pressed inside the last LAUNCH.window seconds of the countdown gives a
+ * boost off the line; pressed and held from too early bogs the engine down for a moment.
+ * Rivals launch well as often as their skill allows.
+ */
+function launchField(race) {
+  for (const kart of race.karts) {
+    let press;
+    if (kart.isPlayer && !race.autopilot) press = kart.launchPress;
+    else {
+      const brain = race.brains[kart.id];
+      press = brain.rng.next() < 0.25 + 0.5 * brain.profile.skill ? LAUNCH.window * 0.5 : 1;
+    }
+    if (press !== undefined && press <= LAUNCH.window) {
+      giveBoost(kart, LAUNCH.boost, 1);
+      kart.launch = 'good';
+    } else if (press !== undefined && press > LAUNCH.bogAfter) {
+      kart.towFlashT = LAUNCH.bog;
+      kart.launch = 'bog';
+    }
+  }
 }
 
 /** Close the race: karts still running get a time from their pace so the table is complete. */

@@ -10,7 +10,7 @@ import { tellRaceStory } from './race/raceStory.js';
 import { attachControls, clearItemQueue, readDriving, takePresses } from './input/controls.js';
 import { sfx, startAudio, toggleMute, updateKartSound } from './audio/synthSound.js';
 import { stageShot } from './shots/shotDirector.js';
-import { createCamera, followKart, parkAtFinish } from './render/camera.js';
+import { createCamera, followKart, frameGrid, parkAtFinish } from './render/camera.js';
 import { createSnowPainter } from './render/snowRenderer.js';
 import { buildScenery } from './render/sceneryRenderer.js';
 import { createEffects, emitFromRace, updateEffects } from './render/effectsRenderer.js';
@@ -66,7 +66,7 @@ function newRace(autopilot, seed = Math.floor(Math.random() * 1e6)) {
 
 function snapshot(race) {
   const p = race.karts[0];
-  return { lap: race.trackers[0].laps, place: p.place, spins: p.stats.spins, item: p.item, boosts: p.stats.boosts, phase: race.phase, count: Math.ceil(race.countdown), progress: race.trackers[0].progress, tows: p.stats.tows, hits: p.stats.hitsLanded };
+  return { lap: race.trackers[0].laps, place: p.place, spins: p.stats.spins, item: p.item, boosts: p.stats.boosts, phase: race.phase, count: Math.ceil(race.countdown), progress: race.trackers[0].progress, tows: p.stats.tows, hits: p.stats.hitsLanded, cut: race.trackers[0].onCut };
 }
 
 function flash(text, color, t = 1.4) {
@@ -82,7 +82,9 @@ function react(race) {
   if (race.phase === 'countdown' && now.count !== was.count && now.count <= 3 && now.count > 0) sfx.countdown();
   if (was.phase === 'countdown' && now.phase === 'racing') {
     sfx.go();
-    flash('GO!', '#ffb21e', 0.8);
+    if (p.launch === 'good') flash('LAUNCH BOOST!', '#ffb21e', 1.2);
+    else if (p.launch === 'bog') flash('TOO EARLY: BOGGED DOWN', '#ff8a8a', 1.2);
+    else flash('GO!', '#ffb21e', 0.8);
   }
   if (now.lap > was.lap && !p.finished) {
     sfx.lap();
@@ -90,7 +92,8 @@ function react(race) {
   }
   if (p.finished && !game.prevFinished) {
     sfx.finish();
-    flash(p.place === 1 ? 'FIRST ACROSS THE LINE!' : `FINISHED ${p.place}`, '#ffb21e', 3);
+    game.ui.flash = null;
+    status.textContent = `Finished ${p.place}`;
   }
   game.prevFinished = p.finished;
   if (now.spins > was.spins) {
@@ -104,6 +107,12 @@ function react(race) {
   if (!now.item && was.item) sfx.use();
   if (now.boosts > was.boosts) sfx.boost(p.boostTier);
   if (now.tows > was.tows) flash('TOWED BACK BY THE SWEEPER', '#8fd3ff', 2);
+  if (now.cut >= 0 && now.cut !== was.cut) {
+    const name = race.track.shortcuts[now.cut].name.toUpperCase();
+    if (p.ploughT > 0) flash(`PLOUGHING ${name} OPEN`, '#ff7a3d', 2.4);
+    else if (p.depth > 0.6) flash(`${name}: FRESH POWDER`, '#ff8a8a', 1.6);
+    else flash(`${name}: RIDING THE RUTS`, '#69c8ff', 1.6);
+  }
   if (race.phase === 'racing' && !p.finished) {
     game.backwardsT = now.progress < was.progress - 0.5 ? game.backwardsT + STEP : Math.max(0, game.backwardsT - STEP * 2);
     if (game.backwardsT > 1) flash('WRONG WAY', '#ff8a8a', 0.3);
@@ -171,6 +180,7 @@ function step() {
     emitFromRace(game.fx, race, STEP);
     updateEffects(game.fx, STEP);
     if (game.screen === 'results') parkAtFinish(game.camera, game.scenery, view);
+    else if (game.screen === 'race' && race.phase === 'countdown') frameGrid(game.camera, race, game.scenery, view);
     else followKart(game.camera, race.karts[0], view, STEP);
   }
   if (game.ui.flash) game.ui.flash.t -= STEP;
@@ -220,12 +230,17 @@ if (shot) {
   game.race = staged.race;
   game.fx = createEffects();
   const warm = 120;
+  const from = Math.max(0, staged.targetFrame - warm);
+  game.prev = snapshot(game.race);
   for (let f = 0; f < staged.targetFrame; f += 1) {
     stepRace(game.race);
-    if (f >= staged.targetFrame - warm) {
+    react(game.race);
+    if (game.ui.flash) game.ui.flash.t -= STEP;
+    if (f >= from) {
       emitFromRace(game.fx, game.race, STEP);
       updateEffects(game.fx, STEP);
-      followKart(game.camera, game.race.karts[0], view, STEP, f === staged.targetFrame - warm);
+      if (game.race.phase === 'countdown') frameGrid(game.camera, game.race, game.scenery, view, f === from);
+      else followKart(game.camera, game.race.karts[0], view, STEP, f === from);
     }
   }
   game.time = staged.targetFrame * STEP;

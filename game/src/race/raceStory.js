@@ -20,7 +20,7 @@ export function trailShare(kart) {
 
 export function tellRaceStory(race) {
   const karts = race.karts;
-  const name = (id) => (id === 0 ? 'You' : karts[id].name.split(' ')[0]);
+  const name = (id) => (id === 0 ? 'you' : karts[id].name.split(' ')[0]);
   const lines = [];
 
   // Lead time from the position history.
@@ -82,7 +82,8 @@ export function tellRaceStory(race) {
     if (k.stats.spins > 0) bits.push(`spun ${k.stats.spins}`);
     return bits.join(' · ');
   });
-  return { lines, notes, ledFor, shares };
+  const capitalised = lines.map((line) => line.charAt(0).toUpperCase() + line.slice(1));
+  return { lines: capitalised, notes, ledFor, shares };
 }
 
 function ordinalShort(n) {

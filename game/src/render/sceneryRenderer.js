@@ -66,11 +66,11 @@ export function drawGate(ctx, scenery) {
   const bx = g.x - nx * w;
   const by = g.y - ny * w;
   // Shadow of the banner, thrown down-right by the sun.
-  ctx.strokeStyle = 'rgba(38, 52, 110, 0.28)';
-  ctx.lineWidth = 12;
+  ctx.strokeStyle = 'rgba(38, 52, 110, 0.16)';
+  ctx.lineWidth = 9;
   ctx.beginPath();
-  ctx.moveTo(ax + 40, ay + 50);
-  ctx.lineTo(bx + 40, by + 50);
+  ctx.moveTo(ax + 16, ay + 20);
+  ctx.lineTo(bx + 16, by + 20);
   ctx.stroke();
   ctx.strokeStyle = PALETTE.gate;
   ctx.lineWidth = 10;

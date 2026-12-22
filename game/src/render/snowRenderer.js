@@ -16,7 +16,25 @@ export function createSnowPainter(snow, sky) {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     grain[i] = (seed / 0x7fffffff - 0.5) * 0.05;
   }
-  return { canvas, ctx, image, grain, sunX: sky.sunX, sunY: sky.sunY, painted: -1 };
+  // Cracks in the ice: a few random walks, drawn once into a mask.
+  const cracks = new Uint8Array(snow.cols * snow.rows);
+  for (let n = 0; n < 160; n += 1) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    let c = seed % snow.cols;
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    let r = seed % snow.rows;
+    if (!snow.ice[r * snow.cols + c]) continue;
+    let a = (seed % 628) / 100;
+    for (let s = 0; s < 40; s += 1) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      a += ((seed % 100) / 100 - 0.5) * 0.9;
+      c = Math.round(c + Math.cos(a));
+      r = Math.round(r + Math.sin(a));
+      if (c < 0 || r < 0 || c >= snow.cols || r >= snow.rows) break;
+      cracks[r * snow.cols + c] = 1;
+    }
+  }
+  return { canvas, ctx, image, grain, cracks, sunX: sky.sunX, sunY: sky.sunY, painted: -1 };
 }
 
 function lerp(a, b, t) {
@@ -46,12 +64,13 @@ export function paintSnow(painter, snow) {
       let cg;
       let cb;
       if (ice[k] && d < 0.12) {
+        // Clear black ice: smooth bands of sheen, with dark cracks where the static pattern says.
         const t = Math.min(1, d / 0.12);
-        const v = grain[k] * 6;
-        cr = lerp(iceC[0], deep[0], t) + v * 30;
-        cg = lerp(iceC[1], deep[1], t) + v * 30;
-        cb = lerp(iceC[2], deep[2], t) + v * 20;
-        if (t < 0.5 && grain[k] > 0.022) {
+        const sheen = Math.sin((c + r * 0.6) * 0.09) * 0.5 + 0.5;
+        cr = lerp(iceC[0] - 18 + sheen * 30, deep[0], t);
+        cg = lerp(iceC[1] - 12 + sheen * 26, deep[1], t);
+        cb = lerp(iceC[2] - 4 + sheen * 18, deep[2], t);
+        if (t < 0.5 && painter.cracks[k]) {
           cr = iceDeep[0];
           cg = iceDeep[1];
           cb = iceDeep[2];

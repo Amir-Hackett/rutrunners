@@ -228,10 +228,24 @@ function drawTrailMeter(ctx, kart, cx, cy) {
 function drawMinimap(ctx, race, x, y, w, h) {
   panel(ctx, x, y, w, h, 0.7);
   const track = race.track;
-  const s = Math.min((w - 20) / track.world.w, (h - 20) / track.world.h);
-  const ox = x + (w - track.world.w * s) / 2;
-  const oy = y + (h - track.world.h * s) / 2;
   const main = track.main;
+  if (!track.bounds) {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (let i = 0; i < main.count; i += 1) {
+      x0 = Math.min(x0, main.x[i] - main.w[i]);
+      y0 = Math.min(y0, main.y[i] - main.w[i]);
+      x1 = Math.max(x1, main.x[i] + main.w[i]);
+      y1 = Math.max(y1, main.y[i] + main.w[i]);
+    }
+    track.bounds = { x0, y0, w: x1 - x0, h: y1 - y0 };
+  }
+  const bd = track.bounds;
+  const s = Math.min((w - 24) / bd.w, (h - 24) / bd.h);
+  const ox = x + (w - bd.w * s) / 2 - bd.x0 * s;
+  const oy = y + (h - bd.h * s) / 2 - bd.y0 * s;
   ctx.strokeStyle = '#d7defa';
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -274,15 +288,22 @@ export function drawCountdown(ctx, race, view) {
   ctx.textBaseline = 'middle';
   const n = Math.ceil(race.countdown - 0.2);
   const text = n > 0 ? String(Math.min(3, n)) : 'GO!';
-  ctx.font = `900 120px ${FONT}`;
+  const top = Math.max(130, H * 0.2);
+  ctx.font = `900 110px ${FONT}`;
   ctx.lineWidth = 10;
   ctx.strokeStyle = PALETTE.ink;
-  ctx.strokeText(text, W / 2, H * 0.36);
+  ctx.strokeText(text, W / 2, top);
   ctx.fillStyle = n > 0 ? '#ffffff' : PALETTE.amber;
-  ctx.fillText(text, W / 2, H * 0.36);
+  ctx.fillText(text, W / 2, top);
   ctx.font = `800 30px ${FONT}`;
   ctx.lineWidth = 6;
-  ctx.strokeText(`LAP 1 OF ${race.laps}`, W / 2, H * 0.36 + 86);
+  ctx.strokeText(`LAP 1 OF ${race.laps}`, W / 2, top + 76);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`LAP 1 OF ${race.laps}`, W / 2, H * 0.36 + 86);
+  ctx.fillText(`LAP 1 OF ${race.laps}`, W / 2, top + 76);
+  ctx.font = `700 18px ${FONT}`;
+  ctx.lineWidth = 5;
+  const tip = 'hit the throttle on "1" for a launch boost';
+  ctx.strokeText(tip, W / 2, top + 110);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.fillText(tip, W / 2, top + 110);
 }

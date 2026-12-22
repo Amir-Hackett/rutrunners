@@ -64,10 +64,13 @@ export function drawKart(ctx, kart, time) {
     ctx.fillRect(-4.5, -2.8, 9, 5.6);
     ctx.restore();
   }
-  // Body.
+  // Body, outlined in ink so every colour holds against white snow.
   ctx.fillStyle = kart.color;
+  ctx.strokeStyle = '#10193a';
+  ctx.lineWidth = 1.6;
   roundRect(ctx, -L / 2 + 2, -W / 2 + 3, L - 3, W - 6, 5);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
   roundRect(ctx, -L / 2 + 4, -W / 2 + 4, L - 8, 4, 2);
   ctx.fill();

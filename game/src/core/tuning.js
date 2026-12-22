@@ -6,6 +6,14 @@ export const STEP = 1 / 60;
 export const LAPS = 3;
 export const COUNTDOWN = 3.2;
 
+// Throttle pressed within `window` seconds of GO: a launch boost. Held from before `bogAfter`: a bog.
+export const LAUNCH = {
+  window: 0.85,
+  bogAfter: 1.7,
+  boost: 0.8,
+  bog: 0.6,
+};
+
 export const KART = {
   length: 30,
   width: 19,

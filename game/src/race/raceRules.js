@@ -53,6 +53,7 @@ export function createRace(track, options = {}) {
     events: [],
     history: [],
     autopilot: !!options.autopilot,
+    untilAllFinish: !!options.untilAllFinish,
     resultsAt: null,
   };
   race.log = (type, kart, extra = {}) => race.events.push({ t: race.t, type, kart: kart.id, lap: trackers[kart.id].laps + 1, place: kart.place, ...extra });
@@ -135,7 +136,7 @@ export function stepRace(race, playerInput = IDLE) {
   if (race.frame % 15 === 0) race.history.push({ t: race.t, places: race.karts.map((k) => k.place), laps: race.trackers.map((tr) => tr.laps) });
 
   const player = race.karts[0];
-  if (player.finished && race.resultsAt === null) race.resultsAt = race.t + 6;
+  if (player.finished && race.resultsAt === null && !race.untilAllFinish) race.resultsAt = race.t + 6;
   const allDone = race.karts.every((k) => k.finished);
   if ((race.resultsAt !== null && race.t >= race.resultsAt) || allDone || race.t > 60 * 8) finishRace(race);
 }

@@ -208,6 +208,8 @@ function frame(now) {
 
 attachControls(canvas, startAudio);
 loadTrack(game.trackIndex);
+// Read-only window onto the game for the automated play-test.
+window.__rutrunners = game;
 
 const shot = params.get('shot');
 if (shot) {

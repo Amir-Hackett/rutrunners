@@ -140,8 +140,8 @@ export function rollTyres(snow, x, y, heading, distance, spread = 1) {
 /** Fresh snow drifts back toward each cell's base depth; one band of rows a step keeps it cheap. */
 export function refillSnow(snow, dt) {
   const { cols, rows, base, depth } = snow;
-  const bands = 4;
-  const rate = 1 - Math.exp(-0.011 * dt * bands);
+  const bands = SNOW.refillBands;
+  const rate = 1 - Math.exp(-SNOW.refill * dt * bands);
   const band = snow.band;
   snow.band = (band + 1) % bands;
   for (let r = band; r < rows; r += bands) {

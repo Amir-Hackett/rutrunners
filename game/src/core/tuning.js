@@ -54,7 +54,7 @@ export const SNOW = {
   drag: 0.5,
   maxDragDepth: 1.6,
   // A tyre passing reduces depth by exp(-pack * distance) over the cells it touches.
-  pack: 0.07,
+  pack: 0.12,
   tyreOffset: 6.5,
   tyreRadius: 4.2,
   // Fresh snow drifts back in: depth relaxes toward its base at this rate per second.

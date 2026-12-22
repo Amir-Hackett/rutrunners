@@ -31,6 +31,7 @@ export function locate(track, x, y, s) {
   let bestD = Infinity;
   let bestCut = -1;
   let bestW = main.w[0];
+  let bestFrac = 0;
   const i0 = indexAt(main, s - WINDOW);
   const span = Math.ceil((WINDOW * 2) / (L / main.count)) + 1;
   for (let k = 0; k <= span; k += 1) {
@@ -58,10 +59,11 @@ export function locate(track, x, y, s) {
         bestS = wrap(mapped, L);
         bestCut = c;
         bestW = p.w[i];
+        bestFrac = p.s[i] / p.length;
       }
     }
   });
-  return { s: bestS, lateral: Math.sqrt(bestD), cut: bestCut, halfWidth: bestW };
+  return { s: bestS, lateral: Math.sqrt(bestD), cut: bestCut, halfWidth: bestW, cutFrac: bestFrac };
 }
 
 /**
@@ -75,12 +77,12 @@ export function updateLapTracker(tracker, track, kart, time, laps, dt) {
   tracker.s = at.s;
   tracker.progress += delta;
   tracker.lateral = at.lateral;
-  if (at.cut !== tracker.onCut) {
-    if (at.cut >= 0 && !tracker.cutsTaken.includes(`${tracker.laps}:${at.cut}`)) {
-      tracker.cutsTaken.push(`${tracker.laps}:${at.cut}`);
-      kart.stats.shortcuts += 1;
-    }
-    tracker.onCut = at.cut;
+  // A shortcut is taken once the kart is properly inside it, not when it brushes the junction.
+  tracker.onCut = at.cut;
+  const key = `${tracker.laps}:${at.cut}`;
+  if (at.cut >= 0 && at.cutFrac > 0.3 && at.cutFrac < 0.7 && !tracker.cutsTaken.includes(key)) {
+    tracker.cutsTaken.push(key);
+    kart.stats.shortcuts += 1;
   }
   tracker.strayT = at.lateral > at.halfWidth + 75 ? tracker.strayT + dt : 0;
   if (tracker.strayT > TOW.offTrackLimit) {

@@ -4,9 +4,9 @@
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Amir-Hackett/rutrunners/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Amir-Hackett/rutrunners/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
-Rutrunners is a top-down kart racer in deep snow. Every kart carves the snow: lead and you break trail, follow and you ride the ruts. The leader is slowed by fresh powder while the karts behind ride its packed ruts, and powder shortcuts are slower than the road until someone ploughs them open, then faster for everyone. Two tracks (Kettle Hollow and Ridgeback Pass), six karts, three laps, four items made of snow (Slide Puck, Drift Heap, Plough Blade, Squall), four shortcuts, drift and launch boosts, and a results screen that tells the story of each race.
+Rutrunners is a kart racer in deep snow, seen from a chase camera behind the kart. Every kart carves the snow: lead and you break trail, follow and you ride the ruts. The leader is slowed by fresh powder while the karts behind ride its packed ruts, and powder shortcuts are slower than the road until someone ploughs them open, then faster for everyone. Nine tracks in three cups, eight karts, three laps, seven items made of snow, eighteen powder shortcuts, drift and launch boosts, a live panel that prices each choice in seconds, and a results screen that tells the story of each race.
 
-The game is plain JavaScript on a Canvas with sound synthesised in code. It has no build step, no libraries and no outside assets.
+The game is plain JavaScript with a WebGL2 view written for it (the older top-down Canvas drawing is the minimap and the fallback), and sound and music synthesised in code. It has no build step, no libraries and no outside assets.
 
 ## Run it
 

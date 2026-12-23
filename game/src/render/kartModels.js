@@ -65,10 +65,13 @@ export function buildPloughMesh(gl) {
   const orange = hexColor('#ff7a3d');
   const edge = [0.95, 0.95, 1.0];
   b.box(19, 1, -3, 22, 6, 3, DARK);
-  // Two blade halves swept back into a V.
-  b.quad([27, 0, 0], [27, 11, 0], [20, 11, -15], [20, 0, -15], orange);
-  b.quad([27, 0, 0], [27, 11, 0], [20, 11, 15], [20, 0, 15], orange);
-  b.quad([27, 11, 0], [27, 12.5, 0], [20, 12.5, -15], [20, 11, -15], edge);
-  b.quad([27, 11, 0], [27, 12.5, 0], [20, 12.5, 15], [20, 11, 15], edge);
+  // Two blade halves swept back into a V, wider than the kart so the blade shows from behind.
+  b.quad([29, 0, 0], [29, 13, 0], [19, 13, -24], [19, 0, -24], orange);
+  b.quad([29, 0, 0], [29, 13, 0], [19, 13, 24], [19, 0, 24], orange);
+  b.quad([29, 13, 0], [29, 15, 0], [19, 15, -24], [19, 13, -24], edge);
+  b.quad([29, 13, 0], [29, 15, 0], [19, 15, 24], [19, 13, 24], edge);
+  // White end plates at the blade tips.
+  b.box(14, 0, -26, 20, 17, -22, edge);
+  b.box(14, 0, 22, 20, 17, 26, edge);
   return uploadMesh(gl, b);
 }

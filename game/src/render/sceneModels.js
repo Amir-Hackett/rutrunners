@@ -33,8 +33,11 @@ uniform vec3 uSun;
 uniform vec3 uFog;
 uniform vec2 uFogRange;
 uniform vec3 uTint;
+uniform float uNearCut;
 out vec4 outColor;
 void main() {
+  // Scenery right in front of the lens is left out, so a pole never fills the frame.
+  if (vDist < uNearCut) discard;
   vec3 n = normalize(vNormal);
   if (!gl_FrontFacing) n = -n;
   float sun = max(dot(n, uSun), 0.0);

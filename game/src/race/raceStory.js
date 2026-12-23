@@ -2,7 +2,22 @@
 // broke the trail and who rode it, the hit that swung the race most, the shortcut that was
 // ploughed open and by whom, and a note for every driver.
 
-const KIND_NAMES = { puck: 'puck', plough: 'plough', heap: 'heap', squall: 'squall' };
+const KIND_NAMES = { puck: 'puck', plough: 'plough', heap: 'heap', squall: 'squall', snowball: 'snowball' };
+
+/** The player's biggest climb inside any five seconds: places gained, and on which lap. */
+function biggestClimb(race) {
+  const h = race.history;
+  let best = { gain: 0, lap: 1 };
+  let j = 0;
+  for (let i = 0; i < h.length; i += 1) {
+    while (h[j].t < h[i].t - 5) j += 1;
+    for (let k = j; k < i; k += 1) {
+      const gain = h[k].places[0] - h[i].places[0];
+      if (gain > best.gain) best = { gain, lap: h[i].laps[0] + 1, from: h[k].places[0], to: h[i].places[0] };
+    }
+  }
+  return best;
+}
 
 function placeAt(race, id, t) {
   let place = null;
@@ -84,7 +99,7 @@ export function tellRaceStory(race) {
     return bits.join(' · ');
   });
   const capitalised = lines.map((line) => line.charAt(0).toUpperCase() + line.slice(1));
-  return { lines: capitalised, notes, ledFor, shares };
+  return { lines: capitalised, notes, ledFor, shares, climb: biggestClimb(race) };
 }
 
 function ordinalShort(n) {

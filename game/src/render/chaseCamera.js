@@ -32,9 +32,9 @@ export function followFrom(camera, kart, dt, snap = false, mode = 'chase') {
     height = 62;
     fov = 0.95;
   } else if (mode === 'finish') {
-    dist = 96;
-    height = 30;
-    fov = 1.02;
+    dist = 125;
+    height = 24;
+    fov = 0.95;
   }
   const k = snap ? 1 : Math.min(1, dt * 3);
   camera.dist += (dist - camera.dist) * k;
@@ -48,11 +48,13 @@ export function followFrom(camera, kart, dt, snap = false, mode = 'chase') {
 
 /** Work out this frame's matrices for a view of w x h pixels. */
 export function aimCamera(camera, view, groundH = 0) {
-  const fx = Math.cos(camera.yaw);
-  const fy = Math.sin(camera.yaw);
+  // At the finish the camera waits up the road and looks back at the kart, gate behind it.
+  camera.look = camera.yaw + (camera.mode === 'finish' ? Math.PI : 0);
+  const fx = Math.cos(camera.look);
+  const fy = Math.sin(camera.look);
   const jx = camera.shake > 0 ? Math.sin(camera.shake * 91) * camera.shake * 3 : 0;
   const eye = [camera.x - fx * camera.dist + jx, groundH + camera.height, camera.y - fy * camera.dist];
-  const ahead = camera.mode === 'grid' ? 150 : 72;
+  const ahead = camera.mode === 'grid' ? 150 : camera.mode === 'finish' ? 10 : 72;
   const at = [camera.x + fx * ahead, groundH + 8, camera.y + fy * ahead];
   const proj = mat4.perspective(camera.fov, view.w / view.h, 3, 5000);
   const look = mat4.lookAt(eye, at, [0, 1, 0]);

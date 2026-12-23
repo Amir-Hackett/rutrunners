@@ -4,30 +4,35 @@
 // replays the race to the best moment and hands it back to the game loop to draw.
 
 import { createRace, stepRace } from '../race/raceRules.js';
+import { depthAt } from '../snow/snowField.js';
 
 const SCORERS = {
   grid: (race) => (race.phase === 'countdown' && race.countdown < 2.9 && race.countdown > 2.6 ? 1 : 0),
   cover: (race) => {
     if (race.phase !== 'racing' || race.t < 14) return 0;
     const p = race.karts[0];
-    // Roughly what the follow camera frames: centred ahead of the kart, about 760 x 420 units.
-    const cx = p.x + p.vx * 0.42;
-    const cy = p.y + p.vy * 0.42;
-    const seen = (x, y, mx = 340, my = 170) => Math.abs(x - cx) < mx && Math.abs(y - cy) < my;
-    let near = 0;
-    let ahead = 0;
+    // What the chase camera sees: a cone up the road ahead of the kart's nose.
+    const fx = Math.cos(p.heading);
+    const fy = Math.sin(p.heading);
+    const ahead = (x, y, near = 70, far = 420) => {
+      const along = (x - p.x) * fx + (y - p.y) * fy;
+      const across = Math.abs(-(x - p.x) * fy + (y - p.y) * fx);
+      return along > near && along < far && across < along * 0.55;
+    };
+    let seen = 0;
+    let crowding = 0;
     for (const k of race.karts) {
-      if (k === p || !seen(k.x, k.y, 300, 150)) continue;
-      near += 1;
-      if (k.place < p.place) ahead += 1;
-      if (k.spinT > 0) near += 1;
+      if (k === p) continue;
+      if (ahead(k.x, k.y)) seen += k.place < p.place ? 1.5 : 1;
+      if (Math.hypot(k.x - p.x, k.y - p.y) < 45) crowding += 1;
     }
-    const puck = race.pucks.some((pk) => seen(pk.x, pk.y)) ? 1 : 0;
-    const crate = race.caches.some((c) => c.cooldown === 0 && seen(c.x, c.y, 320, 150)) ? 1 : 0;
+    const inPlay = race.pucks.some((pk) => ahead(pk.x, pk.y, 20, 380)) ? 1 : 0;
+    const crate = race.caches.some((c) => c.cooldown === 0 && ahead(c.x, c.y, 60, 300)) ? 1 : 0;
     const corner = p.drift.active && p.drift.tier >= 1 ? 1 : 0;
     const placed = p.place >= 2 && p.place <= 4 ? 1 : 0;
+    const rut = p.trail === 'rut' ? 1 : 0;
     const onRoad = p.trail === 'rut' || p.trail === 'road' || p.trail === 'breaking' ? 1 : -3;
-    return Math.min(near, 4) * 2 + ahead + puck * 4 + crate * 3 + corner * 3 + placed * 2 + onRoad * 2 + (p.spinT > 0 ? -8 : 0);
+    return Math.min(seen, 4) * 2 + inPlay * 5 + crate * 2 + corner * 3 + placed * 3 + rut * 2 + onRoad * 2 - crowding * 3 + (p.spinT > 0 ? -8 : 0);
   },
   payoff: (race) => {
     if (race.phase !== 'racing' || race.t < 6) return 0;
@@ -42,22 +47,29 @@ const SCORERS = {
     if (p.spinT > 0) score -= 6;
     // Early in the cut, so the call-out is still up and the fresh powder ahead shows.
     if (tr.onCut >= 0 && tr.cutFrac > 0.12 && tr.cutFrac < 0.5) score += 3;
+    // Untouched powder ahead of the blade, so the cut shows being made.
+    const fx = Math.cos(p.heading);
+    const fy = Math.sin(p.heading);
+    if (depthAt(race.snow, p.x + fx * 70, p.y + fy * 70) > 0.6) score += 5;
     for (const k of race.karts) {
       if (k === p) continue;
-      const inView = Math.abs(k.x - p.x) < 520 && Math.abs(k.y - p.y) < 260;
-      if (inView && race.trackers[k.id].onCut < 0) score += 2;
+      const along = (k.x - p.x) * fx + (k.y - p.y) * fy;
+      const across = Math.abs(-(k.x - p.x) * fy + (k.y - p.y) * fx);
+      const inView = along > 60 && along < 700 && across < along * 0.6;
+      if (inView) score += 2;
       if (inView && (k.ploughT > 0 || k.spinT > 0)) score -= 3;
     }
+    if (p.place <= 4) score += 2;
     return score;
   },
-  // Just after the player wins: still at the gate, the next kart about to cross behind.
+  // Just after the player wins: a few lengths past the gate, the camera looking back through it.
   finish: (race) => {
     const p = race.karts[0];
     if (!p.finished || p.place !== 1) return 0;
     const since = race.t - p.finishTime;
-    if (since < 0.6 || since > 2.5) return 0;
+    if (since < 0.3 || since > 1.4) return 0;
     const next = race.karts.find((k) => k.place === 2);
-    return 10 - Math.abs(since - 1.1) + (next && !next.finished ? 3 : 0);
+    return 10 - Math.abs(since - 0.6) * 3 + (next && !next.finished ? 3 : 0);
   },
 };
 

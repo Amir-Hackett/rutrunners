@@ -19,7 +19,10 @@ import { drawWorld } from './render/frameRenderer.js';
 import { createChaseView, drawChaseView } from './render/chaseView.js';
 import { createChaseCamera, followFrom } from './render/chaseCamera.js';
 import { drawCountdown, drawHud } from './render/hudRenderer.js';
-import { drawPause, drawResults, drawTitle } from './render/screenRenderer.js';
+import { drawFinish, drawPause, drawStandings, drawTitle } from './render/screenRenderer.js';
+import { CUPS } from './track/trackLayouts.js';
+import { DRIVERS } from './rivals/driverRoster.js';
+import { createCup, cupOver, nextTrack, recordRace, standings } from './race/cupStandings.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -31,6 +34,8 @@ const game = {
   screen: 'title',
   paused: false,
   trackIndex: Number(params.get('track') || 0) % TRACKS.length,
+  cupIndex: 0,
+  cup: null,
   track: null,
   race: null,
   painter: null,
@@ -144,8 +149,12 @@ function handlePresses() {
       continue;
     }
     if (game.screen === 'title') {
-      if (key === 'Enter' || key === 'Click' || key === 'Space') startRace();
-      else if (key === 'KeyT') {
+      if (key === 'Enter' || key === 'Click' || key === 'Space') startCup();
+      else if (key === 'KeyC') {
+        game.cupIndex = (game.cupIndex + 1) % CUPS.length;
+        loadTrack(CUPS[game.cupIndex].tracks[0]);
+        newRace(true);
+      } else if (key === 'KeyT') {
         loadTrack((game.trackIndex + 1) % TRACKS.length);
         newRace(true);
       }
@@ -154,13 +163,27 @@ function handlePresses() {
       else if (game.paused && key === 'KeyR') startRace();
       else if (game.paused && key === 'KeyQ') toTitle();
     } else if (game.screen === 'results') {
-      if (key === 'Enter') startRace();
-      else if (key === 'KeyT') {
-        loadTrack((game.trackIndex + 1) % TRACKS.length);
-        startRace();
+      if (key === 'Enter' || key === 'Click') {
+        game.won = recordRace(game.cup, game.race);
+        game.table = standings(game.cup);
+        game.screen = 'standings';
+      } else if (key === 'KeyQ' || key === 'Escape') toTitle();
+    } else if (game.screen === 'standings') {
+      if (key === 'Enter' || key === 'Click') {
+        if (cupOver(game.cup)) toTitle();
+        else {
+          loadTrack(nextTrack(game.cup));
+          startRace();
+        }
       } else if (key === 'KeyQ' || key === 'Escape') toTitle();
     }
   }
+}
+
+function startCup() {
+  game.cup = createCup(game.cupIndex, DRIVERS);
+  loadTrack(nextTrack(game.cup));
+  startRace();
 }
 
 function toTitle() {
@@ -207,13 +230,18 @@ function draw() {
     drawWorld(ctx, race, view, game.camera, game.painter, game.scenery, game.fx, game.time);
   }
   if (game.screen === 'title') {
-    drawTitle(ctx, view, { time: game.time, trackName: game.track.name, laps: race.laps, trackCount: TRACKS.length });
+    const cup = CUPS[game.cupIndex];
+    drawTitle(ctx, view, { time: game.time, cupName: cup.name, cupTracks: cup.tracks.map((t) => TRACKS[t].name), laps: race.laps, cupCount: CUPS.length });
     return;
   }
-  game.ui.results = game.screen === 'results';
+  game.ui.results = game.screen === 'results' || game.screen === 'standings';
   drawHud(ctx, race, view, game.ui);
   if (race.phase === 'countdown') drawCountdown(ctx, race, view);
-  if (game.screen === 'results' && game.story) drawResults(ctx, race, game.story, view, game.time);
+  if (game.screen === 'results' && game.story) drawFinish(ctx, race, game.story, view, game.time, 'ENTER: cup standings  ·  Q: title');
+  if (game.screen === 'standings') {
+    const next = cupOver(game.cup) ? `${game.cup.name.toUpperCase()} WON BY ${game.table[0].id === 0 ? 'YOU' : race.karts[game.table[0].id].name.toUpperCase()}  ·  ENTER: title` : `ENTER: race ${game.cup.round + 1} of ${game.cup.tracks.length}, ${TRACKS[nextTrack(game.cup)].name}`;
+    drawStandings(ctx, game.cup, game.table, game.won, race, view, game.time, next);
+  }
   if (game.paused) drawPause(ctx, view);
 }
 

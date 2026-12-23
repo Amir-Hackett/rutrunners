@@ -6,6 +6,69 @@ import { ITEM_KINDS } from '../items/itemTable.js';
 import { snowSpeedFactor } from '../snow/snowField.js';
 import { SNOW } from '../core/tuning.js';
 import { FONT, PALETTE, formatTime, ordinal } from './palette.js';
+import { CUPS, TRACKS } from '../track/trackLayouts.js';
+import { DRIVERS } from '../rivals/driverRoster.js';
+import { readChoice } from '../race/trailChoice.js';
+
+// Height of the totals strip along the bottom edge.
+const STRIP = 26;
+
+/** The game's real totals, counted from the tables they live in. */
+export function countTotals() {
+  return {
+    tracks: TRACKS.length,
+    cups: CUPS.length,
+    karts: DRIVERS.length,
+    items: Object.keys(ITEM_KINDS).length,
+    shortcuts: TRACKS.reduce((n, t) => n + t.shortcuts.length, 0),
+  };
+}
+
+function drawTotals(ctx, W, H) {
+  const t = countTotals();
+  ctx.fillStyle = 'rgba(16, 25, 58, 0.82)';
+  ctx.fillRect(0, H - STRIP, W, STRIP);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 15px ${FONT}`;
+  ctx.fillStyle = '#d7defa';
+  ctx.fillText(`${t.tracks} TRACKS  ·  ${t.cups} CUPS  ·  ${t.karts} KARTS  ·  ${t.items} SNOW ITEMS  ·  ${t.shortcuts} POWDER SHORTCUTS  ·  EVERY RUT IS MADE BY A KART`, W / 2, H - STRIP / 2 + 1);
+}
+
+/** The live call: each option's time against the plain road, read from the snow this second. */
+function drawChoice(ctx, choice, x, y, w) {
+  const rows = choice.options;
+  const h = 52 + rows.length * 40;
+  panel(ctx, x, y, w, h, 0.84);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `900 17px ${FONT}`;
+  const head = choice.kind === 'cut' ? (choice.distance > 0 ? `THE CALL · ${choice.name.toUpperCase()} IN ${choice.distance}` : `THE CALL · IN ${choice.name.toUpperCase()}`) : `THE CALL · NEXT ${choice.distance} UNITS`;
+  ctx.fillText(head, x + 14, y + 22);
+  rows.forEach((o, i) => {
+    const ry = y + 58 + i * 40;
+    const best = rows.every((r) => o.delta <= r.delta);
+    if (best) {
+      ctx.fillStyle = 'rgba(105, 200, 255, 0.18)';
+      ctx.fillRect(x + 6, ry - 18, w - 12, 36);
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = o.needs && !o.ready ? '#8ea0d8' : '#ffffff';
+    ctx.font = `800 15px ${FONT}`;
+    ctx.fillText(o.label, x + 14, ry - (o.pace !== undefined || o.needs ? 6 : 0));
+    if (o.pace !== undefined || o.needs) {
+      ctx.fillStyle = '#aab6e4';
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillText(o.needs ? (o.ready ? 'your blade is ready' : 'needs a Plough Blade') : `${o.pace >= 0 ? '+' : ''}${Math.round(o.pace * 100)}% pace vs groomed`, x + 14, ry + 10);
+    }
+    ctx.textAlign = 'right';
+    ctx.font = `900 22px ${FONT}`;
+    const d = o.delta;
+    ctx.fillStyle = Math.abs(d) < 0.005 ? '#d7defa' : d < 0 ? '#69e08a' : '#ff8a8a';
+    ctx.fillText(Math.abs(d) < 0.005 ? '±0.00 s' : `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)} s`, x + w - 14, ry);
+  });
+}
 
 export const HOOK_LINE = 'EVERY KART CARVES THE SNOW  ·  LEAD AND YOU BREAK TRAIL  ·  FOLLOW AND YOU RIDE THE RUTS';
 
@@ -132,6 +195,8 @@ export function drawHud(ctx, race, view, ui) {
   ctx.font = `700 16px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText(HOOK_LINE, W / 2, 18);
+  // The finish and the standings have their own big type; only the hook line stays.
+  if (ui && ui.results) return;
 
   // Position and the order of the field.
   panel(ctx, 16, 46, 184, 92);
@@ -174,29 +239,32 @@ export function drawHud(ctx, race, view, ui) {
   if (resultsUp) return;
 
   // Held item.
-  panel(ctx, 16, H - 112, 96, 96);
+  const ib = H - STRIP;
+  panel(ctx, 16, ib - 112, 96, 96);
   ctx.strokeStyle = player.item ? ITEM_KINDS[player.item].color : 'rgba(255,255,255,0.25)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(26, H - 102, 76, 56, 8);
+  ctx.roundRect(26, ib - 102, 76, 56, 8);
   ctx.stroke();
   ctx.textAlign = 'center';
   if (player.item) {
-    drawItemIcon(ctx, player.item, 64, H - 74, 50);
+    drawItemIcon(ctx, player.item, 64, ib - 74, 50);
     ctx.fillStyle = ITEM_KINDS[player.item].color;
     ctx.font = `800 15px ${FONT}`;
-    ctx.fillText(ITEM_KINDS[player.item].short, 64, H - 30);
+    ctx.fillText(ITEM_KINDS[player.item].short, 64, ib - 30);
   } else {
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.font = `600 14px ${FONT}`;
-    ctx.fillText('no item', 64, H - 74);
-    ctx.fillText('drive a crate', 64, H - 30);
+    ctx.fillText('no item', 64, ib - 74);
+    ctx.fillText('drive a crate', 64, ib - 30);
   }
 
   // Rut meter and drift charge.
-  drawTrailMeter(ctx, player, W / 2, H - 64);
+  drawTrailMeter(ctx, player, W / 2, H - 64 - STRIP);
 
-  drawMinimap(ctx, race, W - 216, H - 166, 200, 150);
+  drawMinimap(ctx, race, W - 216, H - 166 - STRIP, 200, 150);
+  if (race.phase === 'racing') drawChoice(ctx, readChoice(race, 0), W - 336, 148, 320);
+  drawTotals(ctx, W, H);
 
   if (ui && ui.flash && ui.flash.t > 0) {
     ctx.textAlign = 'center';

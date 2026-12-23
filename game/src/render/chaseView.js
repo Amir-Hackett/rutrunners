@@ -51,7 +51,7 @@ function drawSky(ctx, view, camera, track, time) {
   // The low sun, where its bearing falls in the view.
   const focal = view.h / 2 / Math.tan(camera.fov / 2);
   const sunBearing = Math.atan2(track.sky.sunY, track.sky.sunX);
-  const rel = Math.atan2(Math.sin(sunBearing - camera.yaw), Math.cos(sunBearing - camera.yaw));
+  const rel = Math.atan2(Math.sin(sunBearing - camera.look), Math.cos(sunBearing - camera.look));
   if (Math.abs(rel) < 1.2) {
     const sx = view.w / 2 + Math.tan(rel) * focal;
     const sy = hy - view.h * 0.16;
@@ -67,7 +67,7 @@ function drawSky(ctx, view, camera, track, time) {
     ctx.beginPath();
     ctx.moveTo(0, hy + 4);
     for (let x = 0; x <= view.w; x += 6) {
-      const a = camera.yaw + Math.atan((x - view.w / 2) / focal);
+      const a = camera.look + Math.atan((x - view.w / 2) / focal);
       const v = Math.sin(a * freq + seed) * 0.5 + Math.sin(a * freq * 2.3 + seed * 2) * 0.3 + Math.abs(Math.sin(a * freq * 5.1 + seed)) * 0.25;
       ctx.lineTo(x, hy - base - amp * v);
     }
@@ -126,7 +126,9 @@ function drawGL(cv, race, view, camera) {
     gl.bindVertexArray(mesh.vao);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   };
+  gl.uniform1f(u.uNearCut, 55);
   draw(cv.scenery, mat4.identity());
+  gl.uniform1f(u.uNearCut, 0);
   const t = race.t;
   for (const c of race.caches) {
     if (c.cooldown > 0) continue;
@@ -157,9 +159,9 @@ function drawOverlays(ctx, race, camera, fx, time) {
     const s = project(camera, p.x, p.y, (p.z || 0) + depthAt(race.snow, p.x, p.y) * SNOW_LIFT * 0.6);
     if (!s || s.dist < 40) continue;
     const f = 1 - p.age / p.life;
-    const r = Math.min(p.kind === 'powder' ? 11 : 5, Math.max(0.8, p.size * s.scale * (p.kind === 'powder' ? 1.0 - f * 0.3 : 0.6)));
+    const r = Math.min(p.kind === 'powder' ? 7 : 4, Math.max(0.8, p.size * s.scale * (p.kind === 'powder' ? 1.0 - f * 0.3 : 0.6)));
     if (p.kind === 'powder') {
-      ctx.fillStyle = `rgba(${p.color}, ${0.8 * f})`;
+      ctx.fillStyle = `rgba(${p.color}, ${0.6 * f})`;
       ctx.beginPath();
       ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -193,10 +195,29 @@ function drawOverlays(ctx, race, camera, fx, time) {
     const db = (b.x - camera.eye[0]) ** 2 + (b.y - camera.eye[2]) ** 2;
     return db - da;
   });
-  for (const k of karts) drawKartOverlay(ctx, race, camera, k, time);
+  const tags = [];
+  for (const k of karts) drawKartOverlay(ctx, race, camera, k, time, tags);
+  // Place tags last, nearest first, never two on top of each other.
+  tags.sort((a, b) => a.dist - b.dist);
+  const placed = [];
+  for (const t of tags.slice(0, 5)) {
+    if (placed.some((p) => Math.abs(p.x - t.x) < (p.w + t.w) / 2 + 4 && Math.abs(p.y - t.y) < (p.h + t.h) / 2 + 2)) continue;
+    placed.push(t);
+    ctx.font = t.font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(16, 25, 58, 0.8)';
+    ctx.beginPath();
+    ctx.roundRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 6);
+    ctx.fill();
+    ctx.fillStyle = t.color;
+    ctx.fillRect(t.x - t.w / 2, t.y - t.h / 2, 5, t.h);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(t.text, t.x + 2, t.y + 1);
+  }
 }
 
-function drawKartOverlay(ctx, race, camera, k, time) {
+function drawKartOverlay(ctx, race, camera, k, time, tags) {
   const h = kartHeight(race, k);
   const cos = Math.cos(k.heading);
   const sin = Math.sin(k.heading);
@@ -212,7 +233,7 @@ function drawKartOverlay(ctx, race, camera, k, time) {
       const a = project(camera, bx, by, h + 8 * S);
       const b = project(camera, bx - cos * len * S, by - sin * len * S, h + 8 * S);
       if (!a || !b) continue;
-      const w = 4.5 * a.scale * S;
+      const w = Math.min(7, 4.5 * a.scale * S);
       ctx.strokeStyle = k.boostTier >= 3 ? 'rgba(255, 80, 210, 0.85)' : 'rgba(255, 150, 30, 0.9)';
       ctx.lineCap = 'round';
       ctx.lineWidth = w * 2;
@@ -237,7 +258,7 @@ function drawKartOverlay(ctx, race, camera, k, time) {
       ctx.fillStyle = spark;
       ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 50 + side);
       ctx.beginPath();
-      ctx.arc(w.x, w.y, 5 * w.scale * S, 0, Math.PI * 2);
+      ctx.arc(w.x, w.y, Math.min(7, 2.6 * w.scale * S), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
@@ -261,23 +282,14 @@ function drawKartOverlay(ctx, race, camera, k, time) {
     ctx.font = `900 ${Math.round(7.5 * plate.scale * S)}px ${FONT}`;
     ctx.fillText(String(k.id + 1), plate.x, plate.y + 0.5);
   }
-  if (!k.isPlayer && centre.dist < 900) {
+  if (!k.isPlayer && centre.dist < 800 && tags) {
     const top = project(camera, k.x, k.y, h + 34 * S);
     if (top) {
       const text = `${ordinal(k.place)} ${k.name.split(' ')[0].toUpperCase()}`;
-      const size = Math.max(12, Math.min(22, 15 * top.scale + 8));
-      ctx.font = `800 ${Math.round(size)}px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const w = ctx.measureText(text).width + 14;
-      ctx.fillStyle = 'rgba(16, 25, 58, 0.78)';
-      ctx.beginPath();
-      ctx.roundRect(top.x - w / 2, top.y - size * 0.75, w, size * 1.5, 6);
-      ctx.fill();
-      ctx.fillStyle = k.color;
-      ctx.fillRect(top.x - w / 2, top.y - size * 0.75, 4, size * 1.5);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(text, top.x + 2, top.y + 1);
+      const size = Math.round(Math.max(13, Math.min(22, 15 * top.scale + 8)));
+      const font = `800 ${size}px ${FONT}`;
+      ctx.font = font;
+      tags.push({ x: top.x, y: top.y, w: ctx.measureText(text).width + 16, h: size * 1.5, text, font, color: k.color, dist: centre.dist });
     }
   }
 }

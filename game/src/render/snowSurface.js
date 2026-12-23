@@ -60,10 +60,10 @@ void main() {
   float gx = dep(uv + vec2(uTexel.x, 0.0)) - dep(uv - vec2(uTexel.x, 0.0));
   float gy = dep(uv + vec2(0.0, uTexel.y)) - dep(uv - vec2(0.0, uTexel.y));
   // Slopes exaggerated a little so a groove a few units deep still throws a shadow line.
-  vec3 n = normalize(vec3(-gx * uLift * 0.32, 1.0, -gy * uLift * 0.32));
+  vec3 n = normalize(vec3(-gx * uLift * 0.45, 1.0, -gy * uLift * 0.45));
   float sun = max(dot(n, uSun), 0.0);
 
-  vec3 rut = vec3(0.40, 0.47, 0.64);
+  vec3 rut = vec3(0.30, 0.38, 0.58);
   vec3 groomed = vec3(0.74, 0.78, 0.92);
   vec3 deep = vec3(0.98, 0.99, 1.0);
   vec3 base = mix(rut, groomed, smoothstep(0.02, 0.2, d));

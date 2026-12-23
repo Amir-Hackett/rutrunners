@@ -199,21 +199,22 @@ export function drawHud(ctx, race, view, ui) {
   if (ui && ui.results) return;
 
   // Position and the order of the field.
-  panel(ctx, 16, 46, 184, 92);
+  // Big enough to read when the whole frame is shrunk to a thumbnail.
+  ctx.font = `900 112px ${FONT}`;
+  const pos = ordinal(player.place);
+  const pw = ctx.measureText(pos).width;
+  panel(ctx, 16, 44, pw + 86, 128, 0.84);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `800 58px ${FONT}`;
-  const pos = ordinal(player.place);
-  ctx.fillText(pos, 30, 94);
-  const pw = ctx.measureText(pos).width;
+  ctx.fillText(pos, 28, 112);
   ctx.fillStyle = '#d7defa';
-  ctx.font = `700 24px ${FONT}`;
-  ctx.fillText(`/ ${race.karts.length}`, 36 + pw, 102);
+  ctx.font = `800 34px ${FONT}`;
+  ctx.fillText(`/${race.karts.length}`, 34 + pw, 136);
   const resultsUp = !!(ui && ui.results);
   const ranked = resultsUp ? [] : [...race.karts].sort((a, b) => a.place - b.place);
-  if (!resultsUp) panel(ctx, 16, 144, 184, 26 * ranked.length + 10, 0.62);
+  if (!resultsUp) panel(ctx, 16, 178, 184, 24 * ranked.length + 10, 0.62);
   ranked.forEach((k, i) => {
-    const y = 162 + i * 26;
+    const y = 195 + i * 24;
     ctx.fillStyle = k.color;
     ctx.fillRect(28, y - 8, 16, 16);
     ctx.fillStyle = k.isPlayer ? '#ffffff' : '#c9d2f2';
@@ -227,14 +228,14 @@ export function drawHud(ctx, race, view, ui) {
 
   // Lap and clock.
   const lapNow = Math.min(race.laps, tracker.laps + 1);
-  panel(ctx, W - 196, 46, 180, 92);
+  panel(ctx, W - 336, 44, 320, 128, 0.84);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 40px ${FONT}`;
-  ctx.fillText(`LAP ${lapNow}/${race.laps}`, W - 30, 82);
+  ctx.font = `900 76px ${FONT}`;
+  ctx.fillText(`LAP ${lapNow}/${race.laps}`, W - 30, 100);
   ctx.fillStyle = '#c9d2f2';
-  ctx.font = `600 18px ${FONT}`;
-  ctx.fillText(formatTime(race.t), W - 30, 118);
+  ctx.font = `700 20px ${FONT}`;
+  ctx.fillText(formatTime(race.t), W - 30, 152);
 
   if (resultsUp) return;
 
@@ -263,7 +264,7 @@ export function drawHud(ctx, race, view, ui) {
   drawTrailMeter(ctx, player, W / 2, H - 64 - STRIP);
 
   drawMinimap(ctx, race, W - 216, H - 166 - STRIP, 200, 150);
-  if (race.phase === 'racing') drawChoice(ctx, readChoice(race, 0), W - 336, 148, 320);
+  if (race.phase === 'racing') drawChoice(ctx, readChoice(race, 0), W - 336, 180, 320);
   drawTotals(ctx, W, H);
 
   if (ui && ui.flash && ui.flash.t > 0) {

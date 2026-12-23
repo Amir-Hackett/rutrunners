@@ -24,7 +24,9 @@ const SCORERS = {
     for (const k of race.karts) {
       if (k === p) continue;
       if (ahead(k.x, k.y)) seen += k.place < p.place ? 1.5 : 1;
-      if (Math.hypot(k.x - p.x, k.y - p.y) < 45) crowding += 1;
+      // Too close to the player, or to the lens behind it, a kart fills the frame.
+      if (Math.hypot(k.x - p.x, k.y - p.y) < 50) crowding += 1;
+      if (Math.hypot(k.x - (p.x - fx * 85), k.y - (p.y - fy * 85)) < 80) crowding += 2;
     }
     const inPlay = race.pucks.some((pk) => ahead(pk.x, pk.y, 20, 380)) ? 1 : 0;
     const crate = race.caches.some((c) => c.cooldown === 0 && ahead(c.x, c.y, 60, 300)) ? 1 : 0;
@@ -32,7 +34,7 @@ const SCORERS = {
     const placed = p.place >= 2 && p.place <= 4 ? 1 : 0;
     const rut = p.trail === 'rut' ? 1 : 0;
     const onRoad = p.trail === 'rut' || p.trail === 'road' || p.trail === 'breaking' ? 1 : -3;
-    return Math.min(seen, 4) * 2 + inPlay * 5 + crate * 2 + corner * 3 + placed * 3 + rut * 2 + onRoad * 2 - crowding * 3 + (p.spinT > 0 ? -8 : 0);
+    return Math.min(seen, 4) * 2 + inPlay * 7 + crate * 2 + corner * 3 + placed * 3 + rut * 2 + onRoad * 2 - crowding * 3 + (p.spinT > 0 ? -8 : 0);
   },
   payoff: (race) => {
     if (race.phase !== 'racing' || race.t < 6) return 0;
@@ -58,6 +60,7 @@ const SCORERS = {
       const inView = along > 60 && along < 700 && across < along * 0.6;
       if (inView) score += 2;
       if (inView && (k.ploughT > 0 || k.spinT > 0)) score -= 3;
+      if (Math.hypot(k.x - (p.x - fx * 85), k.y - (p.y - fy * 85)) < 90 || Math.hypot(k.x - p.x, k.y - p.y) < 55) score -= 6;
     }
     if (p.place <= 4) score += 2;
     return score;
@@ -111,7 +114,7 @@ export function stageShot(track, kind, seed) {
   if (kind === 'cover' || kind === 'payoff') {
     // The strongest moment across a handful of seeded runs.
     let best = -1;
-    for (let s = seed; s < seed + 6; s += 1) {
+    for (let s = seed; s < seed + 10; s += 1) {
       const m = findMoment(track, s, scorer, limit);
       if (m.score > best) {
         best = m.score;

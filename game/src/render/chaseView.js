@@ -141,6 +141,8 @@ function drawGL(cv, race, view, camera) {
     else draw(cv.puck, mat4.model(p.x, ground + 1, p.y, p.age * 20, 0, 0, 1.2));
   }
   for (const k of race.karts) {
+    // A rival right at the lens would fill the frame: leave it out until it pulls clear.
+    if (!k.isPlayer && Math.hypot(k.x - camera.eye[0], k.y - camera.eye[2]) < 45) continue;
     const yaw = -(k.heading + (k.drift.active ? k.drift.dir * 0.32 : 0));
     const roll = k.drift.active ? -k.drift.dir * 0.07 : 0;
     const pitch = k.boostT > 0 ? 0.04 : 0;

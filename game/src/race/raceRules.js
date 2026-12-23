@@ -23,7 +23,7 @@ export function createRace(track, options = {}) {
   const laps = options.laps ?? LAPS;
   const slots = gridSlots(track, DRIVERS.length);
   // Player at the back of the grid; rivals fill the slots ahead in roster order.
-  const order = [1, 2, 3, 4, 5, 0];
+  const order = [...DRIVERS.keys()].slice(1).concat(0);
   const karts = [];
   const trackers = [];
   const brains = [];

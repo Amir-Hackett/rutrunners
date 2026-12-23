@@ -9,6 +9,7 @@ import { FONT, PALETTE, formatTime, ordinal } from './palette.js';
 import { CUPS, TRACKS } from '../track/trackLayouts.js';
 import { DRIVERS } from '../rivals/driverRoster.js';
 import { readChoice } from '../race/trailChoice.js';
+import { paintSnow } from './snowRenderer.js';
 
 // Height of the totals strip along the bottom edge.
 const STRIP = 26;
@@ -263,7 +264,7 @@ export function drawHud(ctx, race, view, ui) {
   // Rut meter and drift charge.
   drawTrailMeter(ctx, player, W / 2, H - 64 - STRIP);
 
-  drawMinimap(ctx, race, W - 216, H - 166 - STRIP, 200, 150);
+  drawMinimap(ctx, race, W - 236, H - 176 - STRIP, 220, 160, ui && ui.painter);
   if (race.phase === 'racing') drawChoice(ctx, readChoice(race, 0), W - 336, 180, 320);
   drawTotals(ctx, W, H);
 
@@ -336,7 +337,7 @@ function drawTrailMeter(ctx, kart, cx, cy) {
   ctx.fillText(kart.boostT > 0 ? 'BOOST' : kart.drift.active ? 'DRIFT CHARGE · release to boost' : 'hold SPACE in a turn to drift', cx, by + 29);
 }
 
-function drawMinimap(ctx, race, x, y, w, h) {
+function drawMinimap(ctx, race, x, y, w, h, painter) {
   panel(ctx, x, y, w, h, 0.7);
   const track = race.track;
   const main = track.main;
@@ -357,8 +358,25 @@ function drawMinimap(ctx, race, x, y, w, h) {
   const s = Math.min((w - 24) / bd.w, (h - 24) / bd.h);
   const ox = x + (w - bd.w * s) / 2 - bd.x0 * s;
   const oy = y + (h - bd.h * s) / 2 - bd.y0 * s;
-  ctx.strokeStyle = '#d7defa';
-  ctx.lineWidth = 4;
+  if (painter) {
+    // The top-down snow drawing itself, so the ruts and every ploughed cut show from above. A
+    // band of rows is repainted each frame; the first call paints the whole field.
+    const snow = race.snow;
+    const cell = snow.cell;
+    const band = Math.ceil(snow.rows / 24);
+    painter.band = ((painter.band || 0) + 1) % 24;
+    const r0 = painter.band * band;
+    paintSnow(painter, snow, painter.painted === -1 ? null : { x0: 0, y0: r0 * cell, x1: snow.cols * cell, y1: (r0 + band) * cell });
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 8);
+    ctx.clip();
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(painter.canvas, bd.x0 / cell, bd.y0 / cell, bd.w / cell, bd.h / cell, ox + bd.x0 * s, oy + bd.y0 * s, bd.w * s, bd.h * s);
+    ctx.restore();
+  }
+  ctx.strokeStyle = painter ? 'rgba(16, 25, 58, 0.35)' : '#d7defa';
+  ctx.lineWidth = painter ? 1.5 : 4;
   ctx.beginPath();
   for (let i = 0; i <= main.count; i += 4) {
     const k = i % main.count;
@@ -399,22 +417,23 @@ export function drawCountdown(ctx, race, view) {
   ctx.textBaseline = 'middle';
   const n = Math.ceil(race.countdown - 0.2);
   const text = n > 0 ? String(Math.min(3, n)) : 'GO!';
-  const top = Math.max(130, H * 0.2);
-  ctx.font = `900 110px ${FONT}`;
-  ctx.lineWidth = 10;
+  const top = Math.max(120, H * 0.19);
+  ctx.font = `900 150px ${FONT}`;
+  ctx.lineWidth = 14;
+  ctx.lineJoin = 'round';
   ctx.strokeStyle = PALETTE.ink;
   ctx.strokeText(text, W / 2, top);
   ctx.fillStyle = n > 0 ? '#ffffff' : PALETTE.amber;
   ctx.fillText(text, W / 2, top);
-  ctx.font = `800 30px ${FONT}`;
-  ctx.lineWidth = 6;
-  ctx.strokeText(`LAP 1 OF ${race.laps}`, W / 2, top + 76);
+  ctx.font = `900 48px ${FONT}`;
+  ctx.lineWidth = 9;
+  ctx.strokeText(`LAP 1 OF ${race.laps}`, W / 2, top + 100);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`LAP 1 OF ${race.laps}`, W / 2, top + 76);
-  ctx.font = `700 18px ${FONT}`;
+  ctx.fillText(`LAP 1 OF ${race.laps}`, W / 2, top + 100);
+  ctx.font = `800 20px ${FONT}`;
   ctx.lineWidth = 5;
   const tip = 'hit the throttle on "1" for a launch boost';
-  ctx.strokeText(tip, W / 2, top + 110);
+  ctx.strokeText(tip, W / 2, top + 142);
   ctx.fillStyle = PALETTE.amber;
-  ctx.fillText(tip, W / 2, top + 110);
+  ctx.fillText(tip, W / 2, top + 142);
 }

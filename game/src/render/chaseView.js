@@ -94,6 +94,13 @@ function drawSky(ctx, view, camera, track, time) {
   void time;
 }
 
+/** A rival closer to the lens than the player's own kart would fill the frame: it is left out. */
+function nearLens(camera, k) {
+  if (k.isPlayer) return false;
+  const p = project(camera, k.x, k.y, 10);
+  return !p || p.dist < 82;
+}
+
 function drawGL(cv, race, view, camera) {
   const { gl, canvas } = cv;
   if (canvas.width !== view.w || canvas.height !== view.h) {
@@ -142,7 +149,7 @@ function drawGL(cv, race, view, camera) {
   }
   for (const k of race.karts) {
     // A rival right at the lens would fill the frame: leave it out until it pulls clear.
-    if (!k.isPlayer && Math.hypot(k.x - camera.eye[0], k.y - camera.eye[2]) < 45) continue;
+    if (nearLens(camera, k)) continue;
     const yaw = -(k.heading + (k.drift.active ? k.drift.dir * 0.32 : 0));
     const roll = k.drift.active ? -k.drift.dir * 0.07 : 0;
     const pitch = k.boostT > 0 ? 0.04 : 0;
@@ -226,6 +233,7 @@ function drawKartOverlay(ctx, race, camera, k, time, tags) {
   const S = KART_SCALE;
   const centre = project(camera, k.x, k.y, h + 12 * S);
   if (!centre || centre.dist > 1500) return;
+  if (nearLens(camera, k)) return;
   if (k.boostT > 0) {
     const flick = 0.75 + 0.25 * Math.sin(time * 60 + k.id);
     const len = (12 + k.boostTier * 5) * flick;

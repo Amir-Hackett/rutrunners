@@ -235,6 +235,8 @@ function draw() {
     return;
   }
   game.ui.results = game.screen === 'results' || game.screen === 'standings';
+  // In the chase view the top-down snow drawing lives on as the minimap.
+  game.ui.painter = game.chase ? game.painter : null;
   drawHud(ctx, race, view, game.ui);
   if (race.phase === 'countdown') drawCountdown(ctx, race, view);
   if (game.screen === 'results' && game.story) drawFinish(ctx, race, game.story, view, game.time, 'ENTER: cup standings  ·  Q: title');

@@ -60,6 +60,11 @@ export function toggleMute() {
   return muted;
 }
 
+/** The shared context and master gain, for the music to play through (null before first input). */
+export function audioParts() {
+  return { audio, master };
+}
+
 export function isMuted() {
   return muted;
 }

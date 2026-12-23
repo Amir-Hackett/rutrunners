@@ -9,7 +9,7 @@ import { depthAt } from './snow/snowField.js';
 import { createRace, stepRace } from './race/raceRules.js';
 import { tellRaceStory } from './race/raceStory.js';
 import { attachControls, clearItemQueue, readDriving, takePresses } from './input/controls.js';
-import { sfx, startAudio, toggleMute, updateKartSound } from './audio/synthSound.js';
+import { audioParts, sfx, startAudio, toggleMute, updateKartSound } from './audio/synthSound.js';
 import { stageShot } from './shots/shotDirector.js';
 import { createCamera, followKart, frameGrid, parkAtFinish } from './render/camera.js';
 import { createSnowPainter } from './render/snowRenderer.js';
@@ -261,12 +261,43 @@ function frame(now) {
       acc -= STEP;
     }
     if (game.race) updateKartSound(game.race.karts[0], game.screen === 'race' && !game.paused);
+    if (music) music.setMusicScene(musicScene(), musicLayers());
   }
   draw();
   requestAnimationFrame(frame);
 }
 
-attachControls(canvas, startAudio);
+// The music module is fetched on the first key or click, after everything else has loaded, and a
+// failure to load it never stops the game.
+let music = null;
+function startSound() {
+  startAudio();
+  if (music !== null) return;
+  music = false;
+  import('./audio/musicScore.js')
+    .then((m) => {
+      const { audio, master } = audioParts();
+      m.startMusic(audio, master);
+      music = m;
+      game.musicLoaded = true;
+    })
+    .catch(() => {});
+}
+
+function musicScene() {
+  if (game.paused) return 'off';
+  if (game.screen === 'title') return 'title';
+  if (game.screen === 'results' || game.screen === 'standings') return 'results';
+  return game.race && game.race.phase !== 'countdown' ? 'race' : 'off';
+}
+
+function musicLayers() {
+  const p = game.race && game.race.karts[0];
+  if (!p) return null;
+  return { lastLap: game.race.trackers[0].laps + 1 >= game.race.laps, rut: p.trail === 'rut', boost: p.boostT > 0 };
+}
+
+attachControls(canvas, startSound);
 loadTrack(game.trackIndex);
 // Read-only window onto the game for the automated play-test.
 window.__rutrunners = game;

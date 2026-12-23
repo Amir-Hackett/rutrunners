@@ -47,6 +47,19 @@ export function buildKartMesh(gl, driver) {
   return uploadMesh(gl, b);
 }
 
+/** Snowshoes: two wide yellow boards under the wheels, curled up at the front. */
+export function buildShoesMesh(gl) {
+  const b = createMeshBuilder();
+  const gold = hexColor('#ffd24a');
+  const lace = hexColor('#8a5a14');
+  for (const z of [-10, 10]) {
+    b.box(-19, 0.2, z - 6, 16, 1.4, z + 6, gold);
+    b.quad([16, 0.2, z - 6], [16, 0.2, z + 6], [22, 5, z + 5], [22, 5, z - 5], gold);
+    for (const x of [-12, -2, 8]) b.box(x, 1.4, z - 6, x + 1.5, 2, z + 6, lace);
+  }
+  return uploadMesh(gl, b);
+}
+
 export function buildPloughMesh(gl) {
   const b = createMeshBuilder();
   const orange = hexColor('#ff7a3d');

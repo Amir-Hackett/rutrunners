@@ -188,6 +188,15 @@ export function buildCrateMesh(gl) {
   return uploadMesh(gl, b);
 }
 
+/** A unit snowball with a few blue-shadowed clumps, so its roll shows. */
+export function buildBallMesh(gl) {
+  const b = createMeshBuilder();
+  b.sphere(0, 0, 0, 1, SNOWY, [0.78, 0.84, 0.97], 1, 2);
+  b.sphere(0.55, 0.5, 0.3, 0.35, [0.85, 0.9, 1.0]);
+  b.sphere(-0.5, -0.4, -0.4, 0.3, [0.85, 0.9, 1.0]);
+  return uploadMesh(gl, b);
+}
+
 export function buildPuckMesh(gl) {
   const b = createMeshBuilder();
   b.cone(0, 0, 0, 3, 7, 7, 12, INK);

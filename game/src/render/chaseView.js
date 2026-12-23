@@ -8,8 +8,8 @@ import { DRIVERS } from '../rivals/driverRoster.js';
 import { depthAt } from '../snow/snowField.js';
 import { mat4 } from './glKit.js';
 import { SNOW_LIFT, createSnowSurface, drawSnowSurface } from './snowSurface.js';
-import { buildCrateMesh, buildPuckMesh, buildSceneryMesh, createObjectProgram } from './sceneModels.js';
-import { KART_SCALE, buildKartMesh, buildPloughMesh } from './kartModels.js';
+import { buildBallMesh, buildCrateMesh, buildPuckMesh, buildSceneryMesh, createObjectProgram } from './sceneModels.js';
+import { KART_SCALE, buildKartMesh, buildPloughMesh, buildShoesMesh } from './kartModels.js';
 import { aimCamera, horizonY, project } from './chaseCamera.js';
 import { driftSparkColor } from './kartRenderer.js';
 import { FONT, PALETTE, ordinal } from './palette.js';
@@ -22,7 +22,7 @@ export function createChaseView() {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
   if (!gl) return null;
-  return { canvas, gl, objects: createObjectProgram(gl), crate: buildCrateMesh(gl), puck: buildPuckMesh(gl), plough: buildPloughMesh(gl), karts: DRIVERS.map((d) => buildKartMesh(gl, d)), track: null };
+  return { canvas, gl, objects: createObjectProgram(gl), crate: buildCrateMesh(gl), puck: buildPuckMesh(gl), plough: buildPloughMesh(gl), shoes: buildShoesMesh(gl), ball: buildBallMesh(gl), karts: DRIVERS.map((d) => buildKartMesh(gl, d)), track: null };
 }
 
 /** Build the per-track layers: the snow surface and the baked scenery. */
@@ -107,7 +107,9 @@ function drawGL(cv, race, view, camera) {
   const shadows = [];
   for (const k of race.karts) shadows.push(k.x, k.y, 17, 0);
   const g = { x: race.track.main.x[0], y: race.track.main.y[0], tx: race.track.main.tx[0], ty: race.track.main.ty[0], w: race.track.main.w[0] };
-  const scene = { sun: cv.sun, fog: FOG, fogNear: 700, fogFar: 1650, shadowDir: cv.shadowDir, kartShadows: new Float32Array(shadows.slice(0, 40)), gate: g };
+  const glazes = [];
+  for (const gz of (race.glazes || []).slice(-16)) glazes.push(gz.x, gz.y, gz.r, Math.min(1, gz.life / 2));
+  const scene = { sun: cv.sun, fog: FOG, fogNear: 700, fogFar: 1650, shadowDir: cv.shadowDir, kartShadows: new Float32Array(shadows.slice(0, 40)), gate: g, glazes: new Float32Array(glazes) };
   drawSnowSurface(gl, cv.surface, race.snow, camera, scene);
 
   const o = cv.objects;
@@ -131,7 +133,11 @@ function drawGL(cv, race, view, camera) {
     const h = depthAt(race.snow, c.x, c.y) * SNOW_LIFT + 14 + Math.sin(t * 3 + c.x) * 2;
     draw(cv.crate, mat4.model(c.x, h, c.y, t * 1.6 + c.y, 0.3, 0.3, 1.1), [0.12, 0.08, 0]);
   }
-  for (const p of race.pucks) draw(cv.puck, mat4.model(p.x, depthAt(race.snow, p.x, p.y) * SNOW_LIFT + 1, p.y, p.age * 20, 0, 0, 1.2));
+  for (const p of race.pucks) {
+    const ground = depthAt(race.snow, p.x, p.y) * SNOW_LIFT;
+    if (p.kind === 'ball') draw(cv.ball, mat4.model(p.x, ground + p.r * 0.85, p.y, Math.atan2(-p.vy, p.vx), 0, -p.age * 9, p.r));
+    else draw(cv.puck, mat4.model(p.x, ground + 1, p.y, p.age * 20, 0, 0, 1.2));
+  }
   for (const k of race.karts) {
     const yaw = -(k.heading + (k.drift.active ? k.drift.dir * 0.32 : 0));
     const roll = k.drift.active ? -k.drift.dir * 0.07 : 0;
@@ -140,6 +146,7 @@ function drawGL(cv, race, view, camera) {
     const flash = k.shieldT > 0 && k.spinT <= 0 && Math.sin(t * 40) > 0 ? [0.25, 0.25, 0.3] : [0, 0, 0];
     draw(cv.karts[k.id], m, flash);
     if (k.ploughT > 0) draw(cv.plough, m);
+    if (k.shoesT > 0) draw(cv.shoes, m);
   }
   gl.bindVertexArray(null);
 }

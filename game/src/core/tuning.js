@@ -84,6 +84,15 @@ export const ITEMS = {
   ploughTopMul: 1.12,
   squallRadius: 46,
   squallDepth: 0.85,
+  glazePatches: 5,
+  glazeRadius: 24,
+  glazeLife: 9,
+  shoesTime: 3.4,
+  ballSpeed: 400,
+  ballLife: 3.2,
+  ballRadius: [8, 24],
+  ballGrow: 1.2,
+  ballHeap: 0.9,
 };
 
 export const TOW = {

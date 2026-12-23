@@ -71,6 +71,48 @@ export function drawItemIcon(ctx, kind, x, y, s) {
       ctx.stroke();
     }
     ctx.lineCap = 'butt';
+  } else if (kind === 'glaze') {
+    ctx.fillStyle = '#8fe3ff';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.3, -s * 0.3);
+    ctx.lineTo(s * 0.3, -s * 0.3);
+    ctx.lineTo(s * 0.22, s * 0.35);
+    ctx.lineTo(-s * 0.22, s * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-s * 0.36, -s * 0.38, s * 0.72, s * 0.1);
+    ctx.fillRect(-s * 0.1, -s * 0.15, s * 0.08, s * 0.35);
+  } else if (kind === 'shoes') {
+    ctx.fillStyle = '#ffd24a';
+    for (const dx of [-0.2, 0.2]) {
+      ctx.beginPath();
+      ctx.ellipse(dx * s, 0, s * 0.14, s * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#8a5a14';
+    ctx.lineWidth = s * 0.05;
+    ctx.beginPath();
+    for (const y of [-0.15, 0.05, 0.25]) {
+      ctx.moveTo(-s * 0.32, y * s);
+      ctx.lineTo(s * 0.32, y * s);
+    }
+    ctx.stroke();
+  } else if (kind === 'ball') {
+    ctx.fillStyle = '#f6f9ff';
+    ctx.beginPath();
+    ctx.arc(s * 0.05, 0, s * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b9c6ee';
+    ctx.beginPath();
+    ctx.arc(s * 0.12, s * 0.08, s * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = s * 0.06;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.7, s * 0.1);
+    ctx.lineTo(-s * 0.4, s * 0.1);
+    ctx.stroke();
   }
   ctx.restore();
 }

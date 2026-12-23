@@ -43,7 +43,7 @@ function chooseCut(brain, kart, tracker, race) {
     const key = `${tracker.laps}:${c}`;
     if (!brain.cutPlan.has(key)) {
       const depth = cutLooksOpen(race, cut);
-      const plough = kart.item === 'plough' || kart.ploughT > 0;
+      const plough = kart.item === 'plough' || kart.ploughT > 0 || kart.item === 'shoes' || kart.shoesT > 0;
       const take = plough || depth < 0.42 || brain.rng.next() < brain.profile.boldness * 0.3;
       brain.cutPlan.set(key, take);
     }
@@ -184,7 +184,9 @@ function decideItem(brain, kart, race, input, cutIndex) {
     input.useItem = kart.place > 1;
   } else if (kart.item === 'plough') {
     input.useItem = cutIndex >= 0 || kart.itemHeldT > 3 * patience;
-  } else if (kart.item === 'puck') {
+  } else if (kart.item === 'shoes') {
+    input.useItem = cutIndex >= 0 || kart.depth > 0.5 || kart.itemHeldT > 4 * patience;
+  } else if (kart.item === 'puck' || kart.item === 'ball') {
     for (const other of race.karts) {
       if (other === kart || other.spinT > 0 || other.shieldT > 0) continue;
       const dx = other.x - kart.x;
@@ -194,7 +196,7 @@ function decideItem(brain, kart, race, input, cutIndex) {
       if (along > 30 && along < 340 && across < 10 + along * 0.05) input.useItem = true;
     }
     if (kart.itemHeldT > 7 * patience) input.useItem = true;
-  } else if (kart.item === 'heap') {
+  } else if (kart.item === 'heap' || kart.item === 'glaze') {
     for (const other of race.karts) {
       if (other === kart) continue;
       const dx = other.x - kart.x;

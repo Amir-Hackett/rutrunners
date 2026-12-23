@@ -8,6 +8,7 @@ import { depthAt, isIce, packDisc, rollTyres, snowSpeedFactor } from '../snow/sn
 import { boostAccelMul, boostTopMul, tickBoost } from './boost.js';
 import { driftYaw, endDrift, updateDrift } from './driftCharge.js';
 import { spinKart, tickSpin } from './spinOut.js';
+import { onGlaze } from '../items/itemEffects.js';
 
 export function createKart(id, driver, x, y, heading) {
   return {
@@ -32,6 +33,7 @@ export function createKart(id, driver, x, y, heading) {
     spinDir: 1,
     shieldT: 0,
     ploughT: 0,
+    shoesT: 0,
     item: null,
     itemHeldT: 0,
     lastHit: null,
@@ -49,6 +51,7 @@ export function stepKart(kart, input, race, dt) {
   tickSpin(kart, dt);
   tickBoost(kart, dt);
   if (kart.ploughT > 0) kart.ploughT = Math.max(0, kart.ploughT - dt);
+  if (kart.shoesT > 0) kart.shoesT = Math.max(0, kart.shoesT - dt);
   if (kart.hopT > 0) kart.hopT = Math.max(0, kart.hopT - dt);
   if (kart.driftReleaseT > 0) kart.driftReleaseT = Math.max(0, kart.driftReleaseT - dt);
   const control = kart.spinT > 0 ? { throttle: 0, brake: 0, steer: 0, drift: false } : input;
@@ -59,8 +62,11 @@ export function stepKart(kart, input, race, dt) {
   const oy = Math.cos(kart.heading) * SNOW.tyreOffset;
   const ax = kart.x + Math.cos(kart.heading) * 11;
   const ay = kart.y + Math.sin(kart.heading) * 11;
-  const depth = (depthAt(snow, ax + ox, ay + oy) + depthAt(snow, ax - ox, ay - oy)) / 2;
-  const ice = isIce(snow, kart.x, kart.y);
+  const under = (depthAt(snow, ax + ox, ay + oy) + depthAt(snow, ax - ox, ay - oy)) / 2;
+  // Snowshoes float the kart over the powder: it reads as a packed rut, and leaves none.
+  const shod = kart.shoesT > 0;
+  const depth = shod ? Math.min(under, SNOW.groomed * 0.4) : under;
+  const ice = isIce(snow, kart.x, kart.y) || onGlaze(race, kart.x, kart.y);
   kart.depth = depth;
   kart.onIce = ice;
   const ploughing = kart.ploughT > 0;
@@ -128,7 +134,7 @@ export function stepKart(kart, input, race, dt) {
     } else kart.trail = depth >= 0.6 ? 'powder' : 'road';
     if (ploughing) {
       packDisc(snow, kart.x + fx * 10, kart.y + fy * 10, ITEMS.ploughRadius, 0.02);
-    } else rollTyres(snow, kart.x - fx * 9, kart.y - fy * 9, kart.heading, moved, kart.drift.active ? 1.25 : 1);
+    } else if (!shod) rollTyres(snow, kart.x - fx * 9, kart.y - fy * 9, kart.heading, moved, kart.drift.active ? 1.25 : 1);
   } else kart.trail = 'ice';
 }
 

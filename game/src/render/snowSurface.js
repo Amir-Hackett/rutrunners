@@ -47,6 +47,8 @@ uniform int uKartCount;
 uniform vec4 uGate;
 uniform float uGateW;
 uniform vec2 uShadowDir;
+uniform vec4 uGlaze[16];
+uniform int uGlazeCount;
 out vec4 outColor;
 
 float dep(vec2 uv) { return texture(uDepth, uv).r * 2.0; }
@@ -79,6 +81,15 @@ void main() {
     base = mix(ice, base, t);
   }
 
+  // Glaze Pail ice: glassy blue patches, fading as they melt back into snow.
+  for (int i = 0; i < 16; i++) {
+    if (i >= uGlazeCount) break;
+    float q = length(vWorld - uGlaze[i].xy) / uGlaze[i].z;
+    if (q < 1.0) {
+      float sheen = sin((vWorld.x - vWorld.y) * 0.09) * 0.5 + 0.5;
+      base = mix(base, vec3(0.55, 0.85, 1.0) + sheen * 0.12, (1.0 - smoothstep(0.75, 1.0, q)) * uGlaze[i].w);
+    }
+  }
   vec3 ambient = vec3(0.60, 0.68, 0.92);
   vec3 warm = vec3(1.0, 0.93, 0.80);
   float shade = 1.0 - st.b * 0.42;
@@ -242,6 +253,8 @@ export function drawSnowSurface(gl, surface, snow, cam, scene) {
   gl.uniform2f(u.uShadowDir, scene.shadowDir[0], scene.shadowDir[1]);
   gl.uniform4fv(u.uKarts, scene.kartShadows);
   gl.uniform1i(u.uKartCount, scene.kartShadows.length / 4);
+  if (scene.glazes.length) gl.uniform4fv(u.uGlaze, scene.glazes);
+  gl.uniform1i(u.uGlazeCount, scene.glazes.length / 4);
   gl.uniform4f(u.uGate, scene.gate.x, scene.gate.y, scene.gate.tx, scene.gate.ty);
   gl.uniform1f(u.uGateW, scene.gate.w);
   gl.activeTexture(gl.TEXTURE0);

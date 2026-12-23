@@ -45,6 +45,7 @@ export function createRace(track, options = {}) {
     brains,
     caches: createCaches(track),
     pucks: [],
+    glazes: [],
     bursts: [],
     phase: 'countdown',
     countdown: COUNTDOWN,

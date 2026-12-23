@@ -184,9 +184,25 @@ function drawOverlays(ctx, race, camera, fx, time) {
   for (const puck of race.pucks) {
     const s = project(camera, puck.x, puck.y, depthAt(race.snow, puck.x, puck.y) * SNOW_LIFT + 4);
     if (!s) continue;
-    ctx.fillStyle = 'rgba(255, 207, 58, 0.35)';
+    // A streak back along its path, so a puck in flight reads as thrown, not as a crate.
+    const sp = Math.hypot(puck.vx, puck.vy) || 1;
+    const back = project(camera, puck.x - (puck.vx / sp) * 70, puck.y - (puck.vy / sp) * 70, depthAt(race.snow, puck.x, puck.y) * SNOW_LIFT + 4);
+    const hot = puck.kind === 'ball' ? '255, 255, 255' : '255, 120, 40';
+    if (back) {
+      const g = ctx.createLinearGradient(back.x, back.y, s.x, s.y);
+      g.addColorStop(0, `rgba(${hot}, 0)`);
+      g.addColorStop(1, `rgba(${hot}, 0.85)`);
+      ctx.strokeStyle = g;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(3, 9 * s.scale);
+      ctx.beginPath();
+      ctx.moveTo(back.x, back.y);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = puck.kind === 'ball' ? 'rgba(220, 235, 255, 0.45)' : 'rgba(255, 140, 40, 0.5)';
     ctx.beginPath();
-    ctx.arc(s.x, s.y, 16 * s.scale + 3 * Math.sin(time * 40), 0, Math.PI * 2);
+    ctx.arc(s.x, s.y, 22 * s.scale + 3 * Math.sin(time * 40), 0, Math.PI * 2);
     ctx.fill();
   }
   for (const c of race.caches) {

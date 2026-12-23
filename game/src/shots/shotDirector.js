@@ -38,7 +38,7 @@ const SCORERS = {
     const call = readChoice(race, 0);
     const mouth = call.kind === 'cut' && call.distance > 80 ? 1 : 0;
     const onRoad = p.trail === 'rut' || p.trail === 'road' || p.trail === 'breaking' ? 1 : -3;
-    return Math.min(seen, 4) * 2 + inPlay * 7 + crate * 2 + corner * 3 + placed * 3 + rut * 2 + mouth * 5 + onRoad * 2 - crowding * 3 + (p.spinT > 0 ? -8 : 0);
+    return Math.min(seen, 4) * 2 + inPlay * 12 + crate * 2 + corner * 3 + placed * 3 + rut * 2 + mouth * 5 + onRoad * 2 - crowding * 3 + (p.spinT > 0 ? -8 : 0);
   },
   payoff: (race) => {
     if (race.phase !== 'racing' || race.t < 6) return 0;

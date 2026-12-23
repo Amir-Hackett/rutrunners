@@ -37,6 +37,8 @@ export function emitFromRace(fx, race, dt) {
       const kick = kart.ploughT > 0 ? 160 : 60;
       emit(fx, {
         kind: 'powder',
+        z: 3,
+        vz: 25 + rand(fx) * (kart.ploughT > 0 ? 110 : 60),
         x: (kart.ploughT > 0 ? kart.x + cos * 16 : rearX) + ox,
         y: (kart.ploughT > 0 ? kart.y + sin * 16 : rearY) + oy,
         vx: -cos * 40 + (-sin * side) * kick * rand(fx) + (rand(fx) - 0.5) * 40,
@@ -86,6 +88,13 @@ export function updateEffects(fx, dt) {
     p.y += p.vy * dt;
     p.vx *= 1 - dt * 3;
     p.vy *= 1 - dt * 3;
+    // Height, for the chase view: spray arcs up and falls back to the snow.
+    if (p.vz === undefined) {
+      p.z = p.kind === 'streak' ? 8 : 6;
+      p.vz = p.kind === 'powder' ? 40 : 10;
+    }
+    p.z = Math.max(0, p.z + p.vz * dt);
+    p.vz -= 160 * dt;
   }
   fx.parts = fx.parts.filter((p) => p.age < p.life);
 }

@@ -16,6 +16,8 @@ import { createSnowPainter } from './render/snowRenderer.js';
 import { buildScenery } from './render/sceneryRenderer.js';
 import { createEffects, emitFromRace, updateEffects } from './render/effectsRenderer.js';
 import { drawWorld } from './render/frameRenderer.js';
+import { createChaseView, drawChaseView } from './render/chaseView.js';
+import { createChaseCamera, followFrom } from './render/chaseCamera.js';
 import { drawCountdown, drawHud } from './render/hudRenderer.js';
 import { drawPause, drawResults, drawTitle } from './render/screenRenderer.js';
 
@@ -35,6 +37,9 @@ const game = {
   scenery: null,
   fx: createEffects(),
   camera: createCamera(),
+  // The chase view, or null where WebGL2 is missing (then the top-down view draws instead).
+  chase: params.get('view') === 'top' ? null : createChaseView(),
+  chaseCam: createChaseCamera(),
   time: 0,
   story: null,
   ui: { flash: null },
@@ -63,6 +68,7 @@ function newRace(autopilot, seed = Math.floor(Math.random() * 1e6)) {
   game.story = null;
   game.prev = snapshot(game.race);
   followKart(game.camera, game.race.karts[0], view, STEP, true);
+  followFrom(game.chaseCam, game.race.karts[0], STEP, true, chaseMode(game.race));
 }
 
 function snapshot(race) {
@@ -185,13 +191,21 @@ function step() {
     if (game.screen === 'results') parkAtFinish(game.camera, game.scenery, view);
     else if (game.screen === 'race' && race.phase === 'countdown') frameGrid(game.camera, race, game.scenery, view);
     else followKart(game.camera, race.karts[0], view, STEP);
+    followFrom(game.chaseCam, race.karts[0], STEP, false, chaseMode(race));
   }
   if (game.ui.flash) game.ui.flash.t -= STEP;
 }
 
+function chaseMode(race) {
+  if (race.phase === 'countdown') return 'grid';
+  return race.karts[0].finished ? 'finish' : 'chase';
+}
+
 function draw() {
   const race = game.race;
-  drawWorld(ctx, race, view, game.camera, game.painter, game.scenery, game.fx, game.time);
+  if (!drawChaseView(ctx, game.chase, race, view, game.chaseCam, game.fx, game.time)) {
+    drawWorld(ctx, race, view, game.camera, game.painter, game.scenery, game.fx, game.time);
+  }
   if (game.screen === 'title') {
     drawTitle(ctx, view, { time: game.time, trackName: game.track.name, laps: race.laps, trackCount: TRACKS.length });
     return;
@@ -244,6 +258,7 @@ if (shot) {
       updateEffects(game.fx, STEP);
       if (game.race.phase === 'countdown') frameGrid(game.camera, game.race, game.scenery, view, f === from);
       else followKart(game.camera, game.race.karts[0], view, STEP, f === from);
+      followFrom(game.chaseCam, game.race.karts[0], STEP, f === from, chaseMode(game.race));
     }
   }
   game.time = staged.targetFrame * STEP;

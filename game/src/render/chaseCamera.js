@@ -28,9 +28,10 @@ export function followFrom(camera, kart, dt, snap = false, mode = 'chase') {
   let height = 34 + fast * 3;
   let fov = 0.98 + fast * 0.06 + boost * 0.12;
   if (mode === 'grid') {
+    // High enough behind the grid to see over the player's kart to the front row and the gate.
     dist = 150;
-    height = 62;
-    fov = 0.95;
+    height = 92;
+    fov = 0.92;
   } else if (mode === 'finish') {
     dist = 125;
     height = 24;

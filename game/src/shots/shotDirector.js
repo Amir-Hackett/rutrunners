@@ -51,9 +51,8 @@ const SCORERS = {
     if (p.boostT > 0 && p.lastDriftTier >= 2) score += 4;
     if (tr.onCut >= 0) score += 3;
     if (p.spinT > 0) score -= 6;
-    // Early in the cut, so the call-out is still up and the fresh powder ahead shows.
+    // Early in the cut, with untouched powder ahead of the blade: the cut shows being made.
     if (tr.onCut >= 0 && tr.cutFrac > 0.12 && tr.cutFrac < 0.5) score += 3;
-    // Untouched powder ahead of the blade, so the cut shows being made.
     const fx = Math.cos(p.heading);
     const fy = Math.sin(p.heading);
     if (depthAt(race.snow, p.x + fx * 70, p.y + fy * 70) > 0.6) score += 5;

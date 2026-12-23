@@ -116,7 +116,6 @@ export function driveRival(brain, kart, tracker, race, dt) {
   input.steer = Math.max(-1, Math.min(1, diff * 2.8));
   if (brain.mistake === 'late') input.steer *= 0.25;
 
-  // Corner speed from this driver's nerve.
   // The fastest a kart can hold this bend on steering alone, scaled by the driver's nerve.
   const cornerSpeed = (KART.turnRate * (0.8 + 0.2 * profile.skill)) / (curveAhead + 0.002);
   const fwd = kart.vx * Math.cos(kart.heading) + kart.vy * Math.sin(kart.heading);

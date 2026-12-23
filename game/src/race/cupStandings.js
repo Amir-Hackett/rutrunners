@@ -3,6 +3,7 @@
 
 import { CUPS } from '../track/trackLayouts.js';
 
+// One entry per finishing place, first to eighth.
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
 
 export function createCup(index, drivers) {

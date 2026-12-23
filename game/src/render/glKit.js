@@ -1,7 +1,7 @@
 // A small WebGL2 toolkit written for this game: 4x4 matrices, shader compiling, and a mesh
 // builder for the low-poly models (boxes, tapered boxes, cones, wheels, spheres) with one colour
 // per vertex. World ground (x, y) maps to GL (x, up, y), so a top-down map seen from above keeps
-// its handedness.
+// its handedness. Matrices are column-major Float32Arrays, as uniformMatrix4fv expects.
 
 export const mat4 = {
   identity() {
